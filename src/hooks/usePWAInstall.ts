@@ -13,6 +13,8 @@ declare global {
 
 export type PWAPlatform = 'ios' | 'android' | 'desktop';
 
+const TWA_SESSION_KEY = 'nutricoach_is_twa_session';
+
 function checkIsStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   const standaloneMedia =
@@ -21,9 +23,27 @@ function checkIsStandalone(): boolean {
     window.matchMedia('(display-mode: minimal-ui)').matches;
   const iosStandalone =
     (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-  const androidTWA =
+  const ua = window.navigator.userAgent || '';
+  const isAndroidWebView = /; wv\)/i.test(ua);
+  const hasTwaReferrer =
     typeof document !== 'undefined' && document.referrer.startsWith('android-app://');
-  return standaloneMedia || iosStandalone || androidTWA;
+  const hasTwaParam =
+    window.location.search.includes('utm_source=twa') ||
+    window.location.search.includes('mode=twa');
+
+  let persistedTwa = false;
+  try {
+    if (hasTwaReferrer || hasTwaParam || isAndroidWebView || standaloneMedia || iosStandalone) {
+      sessionStorage.setItem(TWA_SESSION_KEY, '1');
+      persistedTwa = true;
+    } else {
+      persistedTwa = sessionStorage.getItem(TWA_SESSION_KEY) === '1';
+    }
+  } catch {
+    persistedTwa = hasTwaReferrer || hasTwaParam || isAndroidWebView;
+  }
+
+  return standaloneMedia || iosStandalone || persistedTwa;
 }
 
 function detectPlatform(): PWAPlatform {

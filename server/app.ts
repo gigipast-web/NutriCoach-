@@ -55,6 +55,8 @@ export function createExpressApp() {
   // Digital Asset Links for Google Play Store (TWA) verification
   const serveAssetLinks = (_req: express.Request, res: express.Response) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "public, max-age=3600");
     res.sendFile(path.join(process.cwd(), "public", ".well-known", "assetlinks.json"));
   };
   app.get("/.well-known/assetlinks.json", serveAssetLinks);
@@ -103,8 +105,8 @@ export function createExpressApp() {
   app.use(apiRouter);
   app.use("/api", apiRouter);
 
-  // Serve public static assets
-  app.use(express.static(path.join(process.cwd(), "public")));
+  // Serve public static assets (including .well-known dotfiles)
+  app.use(express.static(path.join(process.cwd(), "public"), { dotfiles: "allow" }));
 
   return app;
 }

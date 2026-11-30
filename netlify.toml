@@ -44,6 +44,25 @@
   status = 200
   force = true
 
+# Digital Asset Links for Google Play Store (TWA) - hides Chrome URL bar in Android app
+[[redirects]]
+  from = "/.well-known/assetlinks.json"
+  to = "/.netlify/functions/assetlinks"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/well-known/assetlinks.json"
+  to = "/.netlify/functions/assetlinks"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/assetlinks"
+  to = "/.netlify/functions/assetlinks"
+  status = 200
+  force = true
+
 # Single Page Application (SPA) Fallback for React Router & client-side routes
 [[redirects]]
   from = "/*"

@@ -96,6 +96,8 @@ export default defineConfig(() => {
             /^\/api/,
             /^\/privacy/,
             /^\/delete-account/,
+            /^\/tester/,
+            /^\/manifest\./,
             /^\/\.well-known/,
             /^\/well-known/,
           ],
