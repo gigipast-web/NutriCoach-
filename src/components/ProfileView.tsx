@@ -7,7 +7,6 @@ import {
   Flame,
   Target,
   Trash2,
-  Smartphone,
   ExternalLink,
   Globe,
   CreditCard,
@@ -911,35 +910,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </>
             )}
           </div>
-        </div>
-
-        {/* Google Play Store Card */}
-        <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                {w.profileGooglePlayTitle}
-                <span className="text-[10px] bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-full">Android</span>
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                com.nutricoach.nutrition.coach
-              </div>
-            </div>
-          </div>
-
-          <a
-            id="link-google-play-store"
-            href="https://play.google.com/store/apps/details?id=com.nutricoach.nutrition.coach"
-            target="_blank"
-            rel="noreferrer"
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
-          >
-            <span>{w.profileGooglePlayBtn}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
         </div>
 
         {/* Connected Watch Row */}
