@@ -1136,6 +1136,7 @@ export default function App() {
                   meals={meals}
                   water={water}
                   activities={activities}
+                  weightHistory={weightHistory}
                   onNavigate={handleSelectTab}
                   onOpenAddMeal={() => handleSelectTab('journal')}
                   onOpenAiScan={() => {
@@ -1188,7 +1189,10 @@ export default function App() {
               <ProgressView
                 user={user}
                 weightHistory={weightHistory}
+                meals={meals}
+                targetCalories={metrics.targetCalories}
                 onAddWeightEntry={handleAddWeightEntry}
+                onOpenAddMeal={() => handleSelectTab('journal')}
                 isDarkMode={isDarkMode}
               />
             )}

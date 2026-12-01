@@ -13,12 +13,21 @@ import {
   Camera,
   Barcode,
 } from 'lucide-react';
-import { UserProfile, UserMetrics, MealEntry, WaterData, ActivityEntry, TabType } from '../types.ts';
+import {
+  UserProfile,
+  UserMetrics,
+  MealEntry,
+  WaterData,
+  ActivityEntry,
+  WeightEntry,
+  TabType,
+} from '../types.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getDashboardUi } from '../i18n/dashboardI18n.ts';
 import { getUiCore } from '../i18n/uiCoreI18n.ts';
 import { playWelcomeVoiceGreeting, stopSpeaking } from '../utils/voiceCoach.ts';
 import { RobotCoachMascot } from './RobotCoachMascot.tsx';
+import { DashboardCharts } from './DashboardCharts.tsx';
 import {
   BlossomFlower,
   CornerFloralFlourish,
@@ -31,6 +40,7 @@ interface DashboardViewProps {
   meals: MealEntry[];
   water: WaterData;
   activities: ActivityEntry[];
+  weightHistory?: WeightEntry[];
   onNavigate: (tab: TabType) => void;
   onOpenAddMeal: () => void;
   onOpenAiScan?: () => void;
@@ -47,6 +57,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   meals,
   water,
   activities,
+  weightHistory = [],
   onNavigate,
   onOpenAddMeal,
   onOpenAiScan,
@@ -450,6 +461,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 3b. Visual Analytics Dashboard: Weight Evolution & Daily Calorie Intake */}
+      <DashboardCharts
+        user={user}
+        targetCalories={targetCalories}
+        meals={meals}
+        weightHistory={weightHistory}
+        isDarkMode={isDarkMode}
+        onOpenWeighIn={onOpenWeighIn}
+        onOpenAddMeal={onOpenAddMeal}
+        onNavigate={onNavigate}
+      />
 
       {/* 4. Vos repas d'aujourd'hui */}
       <div

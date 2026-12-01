@@ -23,9 +23,10 @@ import {
   Flag,
   Droplets,
 } from 'lucide-react';
-import { UserProfile, WeightEntry } from '../types.ts';
+import { MealEntry, UserProfile, WeightEntry } from '../types.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiWellness } from '../i18n/uiWellnessI18n.ts';
+import { DailyCalorieIntakeChartCard } from './DashboardCharts.tsx';
 import {
   BlossomFlower,
   CornerFloralFlourish,
@@ -35,7 +36,10 @@ import {
 interface ProgressViewProps {
   user: UserProfile;
   weightHistory: WeightEntry[];
+  meals?: MealEntry[];
+  targetCalories?: number;
   onAddWeightEntry: (entry: Omit<WeightEntry, 'id'>) => void;
+  onOpenAddMeal?: () => void;
   isDarkMode: boolean;
 }
 
@@ -91,7 +95,10 @@ const compressImage = (file: File, maxWidth = 800, quality = 0.82): Promise<stri
 export const ProgressView: React.FC<ProgressViewProps> = ({
   user,
   weightHistory,
+  meals = [],
+  targetCalories = 1800,
   onAddWeightEntry,
+  onOpenAddMeal,
   isDarkMode,
 }) => {
   const { language, locale } = useLanguage();
@@ -558,6 +565,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {evolutionTab === 'calories' && (
+        <DailyCalorieIntakeChartCard
+          meals={meals}
+          targetCalories={targetCalories}
+          isDarkMode={isDarkMode}
+          onOpenAddMeal={() => onOpenAddMeal?.()}
+        />
       )}
 
       {/* 4. Trophy Milestone Card */}
