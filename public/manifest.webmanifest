@@ -2,12 +2,12 @@
   "id": "/",
   "name": "NutriCoach Minceur - Coach Nutrition & Perte de Poids",
   "short_name": "NutriCoach",
-  "description": "NutriCoach Minceur : Application mobile d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
+  "description": "NutriCoach Minceur : Application d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone"],
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "lang": "fr-FR",
   "dir": "ltr",
   "background_color": "#F8FAF8",
@@ -15,6 +15,9 @@
   "categories": ["health", "fitness", "lifestyle", "food"],
   "launch_handler": {
     "client_mode": ["navigate-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 480
   },
   "handle_links": "preferred",
   "capture_links": "existing-client-navigate",
@@ -31,8 +34,7 @@
   "protocol_handlers": [
     {
       "protocol": "web+nutricoach",
-      "url": "/?protocol_action=%s",
-      "title": "Ouvrir dans NutriCoach Minceur"
+      "url": "/?protocol_action=%s"
     }
   ],
   "prefer_related_applications": false,
@@ -41,11 +43,6 @@
       "platform": "play",
       "url": "https://play.google.com/store/apps/details?id=com.nutricoach.nutrition.coach",
       "id": "com.nutricoach.nutrition.coach"
-    },
-    {
-      "platform": "windows",
-      "url": "https://www.microsoft.com/store/apps/LESCAPADEDEJOS.NutriCoach-SuiviMinceur",
-      "id": "LESCAPADEDEJOS.NutriCoach-SuiviMinceur"
     }
   ],
   "share_target": {
@@ -67,8 +64,26 @@
   ],
   "icons": [
     {
+      "src": "/pwa-44x44.png",
+      "sizes": "44x44",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
@@ -77,12 +92,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/pwa-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
     }
   ],
   "screenshots": [
@@ -91,14 +100,14 @@
       "sizes": "720x1280",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Écran d'accueil et suivi des calories NutriCoach"
+      "label": "Écran d'accueil, graphiques de poids et suivi des calories NutriCoach"
     },
     {
       "src": "/screenshots/screenshot-desktop.png",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Tableau de bord complet sur ordinateur et tablette"
+      "label": "Tableau de bord analytique complet sur ordinateur Windows et tablette"
     }
   ],
   "shortcuts": [
@@ -107,28 +116,28 @@
       "short_name": "Journal",
       "description": "Ajouter un repas au journal",
       "url": "/?tab=journal",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Coach Nutritionnel IA",
       "short_name": "Coach IA",
       "description": "Poser une question au coach IA",
       "url": "/?tab=aicoach",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Hydratation",
       "short_name": "Eau",
       "description": "Ajouter un verre d'eau",
       "url": "/?tab=hydration",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Recettes Équilibrées",
       "short_name": "Recettes",
       "description": "Découvrir des idées repas saines",
       "url": "/?tab=recipes",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

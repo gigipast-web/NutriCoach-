@@ -15,29 +15,85 @@ export default defineConfig(() => {
         includeAssets: [
           'favicon.ico',
           'apple-touch-icon.png',
+          'pwa-44x44.png',
+          'pwa-144x144.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'mstile-150x150.png',
+          'mstile-310x310.png',
+          'browserconfig.xml',
           'offline.html',
+          'screenshots/screenshot-mobile.png',
+          'screenshots/screenshot-desktop.png',
         ],
         manifest: {
           id: '/',
           name: 'NutriCoach Minceur - Coach Nutrition & Perte de Poids',
           short_name: 'NutriCoach',
           description:
-            "NutriCoach Minceur : Application mobile d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
+            "NutriCoach Minceur : Application d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
           start_url: '/',
           scope: '/',
           display: 'standalone',
-          display_override: ['standalone'],
-          orientation: 'portrait',
+          display_override: ['standalone', 'minimal-ui'],
+          orientation: 'any',
           lang: 'fr-FR',
           dir: 'ltr',
           background_color: '#F8FAF8',
           theme_color: '#10B981',
           categories: ['health', 'fitness', 'lifestyle', 'food'],
           prefer_related_applications: false,
+          related_applications: [
+            {
+              platform: 'play',
+              url: 'https://play.google.com/store/apps/details?id=com.nutricoach.nutrition.coach',
+              id: 'com.nutricoach.nutrition.coach',
+            },
+          ],
+          launch_handler: {
+            client_mode: ['navigate-existing', 'auto'],
+          },
+          edge_side_panel: {
+            preferred_width: 480,
+          },
+          handle_links: 'preferred',
+          protocol_handlers: [
+            {
+              protocol: 'web+nutricoach',
+              url: '/?protocol_action=%s',
+            },
+          ],
+          share_target: {
+            action: '/?action=share',
+            method: 'GET',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+            },
+          },
+          file_handlers: [
+            {
+              action: '/?action=scan',
+              accept: {
+                'image/*': ['.jpg', '.jpeg', '.png', '.webp'],
+              },
+            },
+          ],
           icons: [
+            {
+              src: '/pwa-44x44.png',
+              sizes: '44x44',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/pwa-144x144.png',
+              sizes: '144x144',
+              type: 'image/png',
+              purpose: 'any',
+            },
             {
               src: '/pwa-192x192.png',
               sizes: '192x192',
@@ -55,6 +111,22 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
+            },
+          ],
+          screenshots: [
+            {
+              src: '/screenshots/screenshot-mobile.png',
+              sizes: '720x1280',
+              type: 'image/png',
+              form_factor: 'narrow',
+              label: "Écran d'accueil, graphiques de poids et suivi des calories NutriCoach",
+            },
+            {
+              src: '/screenshots/screenshot-desktop.png',
+              sizes: '1280x720',
+              type: 'image/png',
+              form_factor: 'wide',
+              label: 'Tableau de bord analytique complet sur ordinateur Windows et tablette',
             },
           ],
           shortcuts: [
@@ -87,7 +159,7 @@ export default defineConfig(() => {
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
             },
           ],
-        },
+        } as Record<string, unknown>,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
@@ -98,6 +170,7 @@ export default defineConfig(() => {
             /^\/delete-account/,
             /^\/tester/,
             /^\/manifest\./,
+            /^\/browserconfig\.xml/,
             /^\/\.well-known/,
             /^\/well-known/,
           ],

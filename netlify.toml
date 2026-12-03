@@ -69,25 +69,41 @@
   to = "/index.html"
   status = 200
 
-# Headers for PWA Service Worker, Manifest, and Assetlinks
+# Headers for PWA Service Worker, Manifest, Microsoft PWABuilder, and Assetlinks
 [[headers]]
   for = "/sw.js"
   [headers.values]
     Content-Type = "application/javascript"
     Service-Worker-Allowed = "/"
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "no-cache, no-store, must-revalidate"
 
 [[headers]]
   for = "/manifest.json"
   [headers.values]
     Content-Type = "application/manifest+json; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "public, max-age=3600"
 
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/browserconfig.xml"
+  [headers.values]
+    Content-Type = "application/xml; charset=utf-8"
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/screenshots/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/.well-known/assetlinks.json"

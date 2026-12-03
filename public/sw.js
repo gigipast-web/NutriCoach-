@@ -1,12 +1,18 @@
-const CACHE_NAME = 'nutricoach-cache-v4';
+const CACHE_NAME = 'nutricoach-cache-v5';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/manifest.webmanifest',
+  '/browserconfig.xml',
   '/offline.html',
+  '/favicon.ico',
+  '/pwa-44x44.png',
+  '/pwa-144x144.png',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
+  '/mstile-150x150.png',
   '/apple-touch-icon.png',
   '/screenshots/screenshot-mobile.png',
   '/screenshots/screenshot-desktop.png',

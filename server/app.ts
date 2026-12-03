@@ -47,6 +47,11 @@ export function createExpressApp() {
     res.sendFile(path.join(process.cwd(), "public", "manifest.webmanifest"));
   });
 
+  app.get("/browserconfig.xml", (_req, res) => {
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.sendFile(path.join(process.cwd(), "public", "browserconfig.xml"));
+  });
+
   app.get("/offline.html", (_req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.sendFile(path.join(process.cwd(), "public", "offline.html"));
