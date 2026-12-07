@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Lock,
   Crown,
@@ -10,17 +10,29 @@ import {
   LogOut,
   ChevronDown,
   ChevronUp,
+  Loader2,
+  RotateCcw,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiAuthBilling } from '../i18n/uiAuthBillingI18n.ts';
+import { getPlayBillingDict } from '../i18n/playBillingI18n.ts';
 import { StripeCheckoutSheet } from './StripeCheckoutSheet.tsx';
+import {
+  detectPlayBillingEnvironment,
+  PlayBillingEnvironment,
+  purchaseWithPlayBilling,
+  restorePlayBillingPurchases,
+} from '../services/playBillingService.ts';
 
 interface TrialExpiredPaywallProps {
   isDarkMode: boolean;
   userEmail?: string;
   userName?: string;
   onLogout: () => void;
-  onPaymentSuccess?: (customerEmail?: string) => void;
+  onPaymentSuccess?: (
+    customerEmail?: string,
+    meta?: { provider: 'stripe' | 'google_play'; sku?: string }
+  ) => void;
 }
 
 export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
@@ -30,20 +42,106 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
   onLogout,
   onPaymentSuccess,
 }) => {
-  const { language } = useLanguage();
+  const { language, locale } = useLanguage();
   const ab = getUiAuthBilling(language);
+  const pb = getPlayBillingDict(language);
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [showAccountDetails, setShowAccountDetails] = useState(false);
+  const [playEnv, setPlayEnv] = useState<PlayBillingEnvironment | null>(null);
+  const [isPlayPurchasing, setIsPlayPurchasing] = useState(false);
+  const [isPlayRestoring, setIsPlayRestoring] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [statusIsError, setStatusIsError] = useState(false);
 
-  const handlePayNow = () => {
-    setIsCheckoutOpen(true);
+  useEffect(() => {
+    let active = true;
+    detectPlayBillingEnvironment(locale).then((env) => {
+      if (active) setPlayEnv(env);
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  const useGooglePlay = Boolean(playEnv?.available);
+
+  const handlePayNow = async () => {
+    setStatusNotice(null);
+    setStatusIsError(false);
+
+    if (!useGooglePlay) {
+      setIsCheckoutOpen(true);
+      return;
+    }
+
+    setIsPlayPurchasing(true);
+    try {
+      const result = await purchaseWithPlayBilling({
+        plan: billingCycle,
+        userEmail,
+      });
+
+      if (result.status === 'success') {
+        if (onPaymentSuccess) {
+          onPaymentSuccess(userEmail, {
+            provider: 'google_play',
+            sku: result.verifyResult?.sku,
+          });
+        }
+        return;
+      }
+
+      if (result.status === 'cancelled') {
+        setStatusIsError(false);
+        setStatusNotice(pb.googlePlayCancelled);
+        return;
+      }
+
+      setStatusIsError(true);
+      setStatusNotice(result.errorMessage || pb.googlePlayVerifyPending);
+    } finally {
+      setIsPlayPurchasing(false);
+    }
+  };
+
+  const handleRestorePlay = async () => {
+    setIsPlayRestoring(true);
+    setStatusNotice(null);
+    setStatusIsError(false);
+    try {
+      const result = await restorePlayBillingPurchases(userEmail);
+      if (result.isPremium) {
+        if (onPaymentSuccess) {
+          onPaymentSuccess(userEmail, {
+            provider: 'google_play',
+            sku: result.sku,
+          });
+        }
+        return;
+      }
+
+      if (result.found && result.verifyResult && !result.verifyResult.configured) {
+        setStatusIsError(true);
+        setStatusNotice(result.verifyResult.message || pb.googlePlayVerifyPending);
+        return;
+      }
+
+      setStatusIsError(false);
+      setStatusNotice(pb.googlePlayRestoreNone);
+    } finally {
+      setIsPlayRestoring(false);
+    }
   };
 
   const benefits = ab.paywallBenefits;
+  const monthlyDisplayPrice = playEnv?.formattedPrices.monthly || '4,99 €';
+  const yearlyDisplayPrice = playEnv?.formattedPrices.yearly || '39,99 €';
   const selectedPrice =
-    billingCycle === 'monthly' ? `4,99 €${ab.perMonth}` : `39,99 €${ab.perYear}`;
+    billingCycle === 'monthly'
+      ? `${monthlyDisplayPrice}${playEnv?.formattedPrices.monthly ? '' : ab.perMonth}`
+      : `${yearlyDisplayPrice}${playEnv?.formattedPrices.yearly ? '' : ab.perYear}`;
 
   return (
     <div id="trial-expired-paywall" className="max-w-xl mx-auto py-4 sm:py-8">
@@ -90,7 +188,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
               {ab.monthly}
             </span>
             <div className="text-xl font-black">
-              4,99 €
+              {monthlyDisplayPrice}
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {ab.perMonth}
               </span>
@@ -117,7 +215,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
               {ab.yearly}
             </span>
             <div className="text-xl font-black">
-              39,99 €
+              {yearlyDisplayPrice}
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {ab.perYear}
               </span>
@@ -140,26 +238,74 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
           ))}
         </div>
 
-        {/* Primary Stripe Pay CTA */}
-        <button
-          type="button"
-          id="btn-paywall-continue-stripe"
-          onClick={handlePayNow}
-          className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95"
-        >
-          <CreditCard className="w-5 h-5" />
-          <span>
-            {ab.payAndContinue(selectedPrice)}
-          </span>
-          <Sparkles className="w-4 h-4 text-amber-200" />
-        </button>
+        {statusNotice && (
+          <div
+            className={`p-3 rounded-xl text-xs font-medium text-center ${
+              statusIsError
+                ? 'bg-rose-100/80 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
+                : 'bg-emerald-100/70 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+            }`}
+          >
+            {statusNotice}
+          </div>
+        )}
 
-        {/* Trust + Account footer (kept inside paywall so no bypass to ProfileView) */}
+        {/* Primary Pay CTA (Google Play Billing in TWA, Stripe on web) */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            id="btn-paywall-continue-stripe"
+            onClick={handlePayNow}
+            disabled={isPlayPurchasing || isPlayRestoring}
+            className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 hover:opacity-95 text-white font-black text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
+          >
+            {isPlayPurchasing ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>{pb.googlePlayProcessing}</span>
+              </>
+            ) : (
+              <>
+                <CreditCard className="w-5 h-5" />
+                <span>
+                  {useGooglePlay
+                    ? pb.payWithGooglePlay(selectedPrice)
+                    : ab.payAndContinue(selectedPrice)}
+                </span>
+                <Sparkles className="w-4 h-4 text-amber-200" />
+              </>
+            )}
+          </button>
+
+          {useGooglePlay && (
+            <button
+              type="button"
+              id="btn-paywall-restore-google-play"
+              onClick={handleRestorePlay}
+              disabled={isPlayPurchasing || isPlayRestoring}
+              className="w-full py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {isPlayRestoring ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>{pb.googlePlayRestoring}</span>
+                </>
+              ) : (
+                <>
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{pb.googlePlayRestoreBtn}</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Trust + Account footer */}
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="flex items-center gap-1.5 font-semibold">
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              {ab.stripeSecureShort}
+              {useGooglePlay ? pb.googlePlaySecureShort : ab.stripeSecureShort}
             </span>
             <button
               type="button"
@@ -228,21 +374,24 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
         </div>
       </div>
 
-      <StripeCheckoutSheet
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        plan={billingCycle}
-        trialDaysRemaining={0}
-        userEmail={userEmail}
-        userName={userName}
-        isDarkMode={isDarkMode}
-        onPaymentSuccess={(customerEmail) => {
-          setIsCheckoutOpen(false);
-          if (onPaymentSuccess) {
-            onPaymentSuccess(customerEmail);
-          }
-        }}
-      />
+      {!useGooglePlay && (
+        <StripeCheckoutSheet
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          plan={billingCycle}
+          trialDaysRemaining={0}
+          userEmail={userEmail}
+          userName={userName}
+          isDarkMode={isDarkMode}
+          onPaymentSuccess={(customerEmail) => {
+            setIsCheckoutOpen(false);
+            if (onPaymentSuccess) {
+              onPaymentSuccess(customerEmail, { provider: 'stripe' });
+            }
+          }}
+        />
+      )}
     </div>
   );
 };
+

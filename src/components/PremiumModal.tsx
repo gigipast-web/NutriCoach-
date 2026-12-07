@@ -1,20 +1,41 @@
-import React, { useState } from 'react';
-import { Crown, Check, Sparkles, X, ShieldCheck, Lock, Loader2, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Crown,
+  Check,
+  Sparkles,
+  X,
+  ShieldCheck,
+  Lock,
+  Loader2,
+  AlertTriangle,
+  RotateCcw,
+  ExternalLink,
+} from 'lucide-react';
 import { StripeCheckoutSheet } from './StripeCheckoutSheet.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiAuthBilling } from '../i18n/uiAuthBillingI18n.ts';
 import { getUiCore } from '../i18n/uiCoreI18n.ts';
+import { getPlayBillingDict } from '../i18n/playBillingI18n.ts';
+import {
+  detectPlayBillingEnvironment,
+  getPlaySubscriptionManageUrl,
+  PlayBillingEnvironment,
+  purchaseWithPlayBilling,
+  restorePlayBillingPurchases,
+} from '../services/playBillingService.ts';
 
 interface PremiumModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onUpgrade: () => void;
+  onUpgrade: (meta?: { provider: 'stripe' | 'google_play'; sku?: string }) => void;
   onCancelSubscription?: () => void;
   isDarkMode: boolean;
   trialDaysLeft: number;
   userEmail?: string;
   userName?: string;
   isPremium?: boolean;
+  subscriptionProvider?: 'stripe' | 'google_play';
+  playSubscriptionSku?: string;
 }
 
 export const PremiumModal: React.FC<PremiumModalProps> = ({
@@ -27,33 +48,118 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   userEmail,
   userName,
   isPremium,
+  subscriptionProvider,
+  playSubscriptionSku,
 }) => {
-  const { language } = useLanguage();
+  const { language, locale } = useLanguage();
   const ab = getUiAuthBilling(language);
   const uiCore = getUiCore(language);
+  const pb = getPlayBillingDict(language);
+
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [statusIsError, setStatusIsError] = useState(false);
+  const [playEnv, setPlayEnv] = useState<PlayBillingEnvironment | null>(null);
+  const [isPlayPurchasing, setIsPlayPurchasing] = useState(false);
+  const [isPlayRestoring, setIsPlayRestoring] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    detectPlayBillingEnvironment(locale).then((env) => {
+      if (active) setPlayEnv(env);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, locale]);
 
   if (!isOpen) return null;
 
-  const handleCheckout = () => {
+  const useGooglePlay = Boolean(playEnv?.available);
+  const isPlayManagedAccount =
+    subscriptionProvider === 'google_play' || (Boolean(isPremium) && useGooglePlay && !subscriptionProvider);
+
+  const handleCheckout = async () => {
     setStatusNotice(null);
     setStatusIsError(false);
-    setIsCheckoutOpen(true);
+
+    if (!useGooglePlay) {
+      setIsCheckoutOpen(true);
+      return;
+    }
+
+    setIsPlayPurchasing(true);
+    try {
+      const result = await purchaseWithPlayBilling({
+        plan: billingCycle,
+        userEmail,
+      });
+
+      if (result.status === 'success') {
+        onUpgrade({
+          provider: 'google_play',
+          sku: result.verifyResult?.sku,
+        });
+        onClose();
+        return;
+      }
+
+      if (result.status === 'cancelled') {
+        setStatusIsError(false);
+        setStatusNotice(pb.googlePlayCancelled);
+        return;
+      }
+
+      setStatusIsError(true);
+      setStatusNotice(result.errorMessage || pb.googlePlayVerifyPending);
+    } finally {
+      setIsPlayPurchasing(false);
+    }
+  };
+
+  const handleRestorePlay = async () => {
+    setIsPlayRestoring(true);
+    setStatusNotice(null);
+    setStatusIsError(false);
+    try {
+      const result = await restorePlayBillingPurchases(userEmail);
+      if (result.isPremium) {
+        setStatusIsError(false);
+        setStatusNotice(pb.googlePlayRestoreSuccess);
+        onUpgrade({ provider: 'google_play', sku: result.sku });
+        setTimeout(() => {
+          onClose();
+        }, 1100);
+        return;
+      }
+
+      if (result.found && result.verifyResult && !result.verifyResult.configured) {
+        setStatusIsError(true);
+        setStatusNotice(result.verifyResult.message || pb.googlePlayVerifyPending);
+        return;
+      }
+
+      setStatusIsError(false);
+      setStatusNotice(pb.googlePlayRestoreNone);
+    } finally {
+      setIsPlayRestoring(false);
+    }
   };
 
   const handleUnsubscribe = async () => {
     setIsCancelling(true);
     try {
-      await fetch('/api/stripe/cancel-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail || '' }),
-      });
+      if (!isPlayManagedAccount) {
+        await fetch('/api/stripe/cancel-subscription', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: userEmail || '' }),
+        });
+      }
     } catch (err) {
       console.error('Erreur lors du désabonnement:', err);
     } finally {
@@ -70,8 +176,12 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   };
 
   const benefits = ab.premBenefits;
+  const monthlyDisplayPrice = playEnv?.formattedPrices.monthly || '4,99 €';
+  const yearlyDisplayPrice = playEnv?.formattedPrices.yearly || '39,99 €';
   const selectedPrice =
-    billingCycle === 'monthly' ? `4,99 €${ab.perMonth}` : `39,99 €${ab.perYear}`;
+    billingCycle === 'monthly'
+      ? `${monthlyDisplayPrice}${playEnv?.formattedPrices.monthly ? '' : ab.perMonth}`
+      : `${yearlyDisplayPrice}${playEnv?.formattedPrices.yearly ? '' : ab.perYear}`;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -125,7 +235,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 {ab.premActiveStatusLine}
               </div>
               <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                {ab.premActiveUnsubNote}
+                {isPlayManagedAccount ? pb.googlePlayCancelNote : ab.premActiveUnsubNote}
               </p>
             </div>
 
@@ -135,8 +245,35 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
               </div>
             )}
 
-            {/* Unsubscribe Section placed right at top of active view for instant access */}
-            {showCancelConfirm ? (
+            {isPlayManagedAccount ? (
+              <div className="space-y-2">
+                <a
+                  id="btn-modal-manage-google-play"
+                  href={getPlaySubscriptionManageUrl(playSubscriptionSku)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 rounded-2xl border-2 border-emerald-400 hover:border-emerald-500 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  {pb.googlePlayManageBtn}
+                </a>
+                {useGooglePlay && (
+                  <button
+                    type="button"
+                    onClick={handleRestorePlay}
+                    disabled={isPlayRestoring}
+                    className="w-full py-2 px-3 rounded-xl text-[11px] font-bold text-slate-500 hover:text-emerald-600 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {isPlayRestoring ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    )}
+                    <span>{pb.googlePlayRestoreBtn}</span>
+                  </button>
+                )}
+              </div>
+            ) : showCancelConfirm ? (
               <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-left space-y-3">
                 <div className="flex items-start gap-2.5 text-rose-800 dark:text-rose-200">
                   <AlertTriangle className="w-5 h-5 shrink-0 text-rose-500 mt-0.5" />
@@ -214,7 +351,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {ab.monthly}
                 </span>
                 <div className="text-xl font-black text-slate-900 dark:text-white">
-                  4,99 €<span className="text-xs font-normal text-slate-400">{ab.perMonth}</span>
+                  {monthlyDisplayPrice}
+                  <span className="text-xs font-normal text-slate-400">{ab.perMonth}</span>
                 </div>
                 <span className="text-[10px] text-slate-400 block mt-1">
                   {trialDaysLeft <= 0 ? ab.premMonthPayReq : ab.premMonthTrial}
@@ -237,7 +375,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {ab.yearly}
                 </span>
                 <div className="text-xl font-black text-slate-900 dark:text-white">
-                  39,99 €<span className="text-xs font-normal text-slate-400">{ab.perYear}</span>
+                  {yearlyDisplayPrice}
+                  <span className="text-xs font-normal text-slate-400">{ab.perYear}</span>
                 </div>
                 <span className="text-[10px] text-slate-400 block mt-1">{ab.only333Mo}</span>
               </div>
@@ -270,43 +409,84 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
             <button
               id="btn-confirm-start-trial"
               onClick={handleCheckout}
-              className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 hover:opacity-95 text-white font-black py-4 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-sm cursor-pointer transition-transform active:scale-95"
+              disabled={isPlayPurchasing || isPlayRestoring}
+              className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 hover:opacity-95 text-white font-black py-4 rounded-2xl shadow-xl flex items-center justify-center gap-2 text-sm cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
             >
-              <Sparkles className="w-5 h-5 text-amber-300" />
-              {trialDaysLeft <= 0
-                ? ab.premPayContinueBtn(selectedPrice)
-                : ab.premStartTrialBtn}
+              {isPlayPurchasing ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>{pb.googlePlayProcessing}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-5 h-5 text-amber-300" />
+                  <span>
+                    {useGooglePlay
+                      ? trialDaysLeft <= 0
+                        ? pb.payWithGooglePlay(selectedPrice)
+                        : pb.startTrialWithGooglePlay
+                      : trialDaysLeft <= 0
+                      ? ab.premPayContinueBtn(selectedPrice)
+                      : ab.premStartTrialBtn}
+                  </span>
+                </>
+              )}
             </button>
+
+            {useGooglePlay && (
+              <button
+                type="button"
+                id="btn-restore-google-play-modal"
+                onClick={handleRestorePlay}
+                disabled={isPlayPurchasing || isPlayRestoring}
+                className="w-full mt-2.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isPlayRestoring ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{pb.googlePlayRestoring}</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{pb.googlePlayRestoreBtn}</span>
+                  </>
+                )}
+              </button>
+            )}
           </>
         )}
 
-        {/* Stripe Trust Badges */}
+        {/* Payment Trust Badges (Google Play inside TWA, Stripe on web) */}
         <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            {ab.premTrustLeft}
+            {useGooglePlay || isPlayManagedAccount ? pb.googlePlayTrustLeft : ab.premTrustLeft}
           </span>
           <span className="flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-slate-400" />
-            {ab.premTrustRight}
+            {useGooglePlay || isPlayManagedAccount ? pb.googlePlayTrustRight : ab.premTrustRight}
           </span>
         </div>
       </div>
 
-      <StripeCheckoutSheet
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        plan={billingCycle}
-        trialDaysRemaining={trialDaysLeft}
-        userEmail={userEmail}
-        userName={userName}
-        isDarkMode={isDarkMode}
-        onPaymentSuccess={() => {
-          setIsCheckoutOpen(false);
-          onUpgrade();
-          onClose();
-        }}
-      />
+      {!useGooglePlay && (
+        <StripeCheckoutSheet
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          plan={billingCycle}
+          trialDaysRemaining={trialDaysLeft}
+          userEmail={userEmail}
+          userName={userName}
+          isDarkMode={isDarkMode}
+          onPaymentSuccess={() => {
+            setIsCheckoutOpen(false);
+            onUpgrade({ provider: 'stripe' });
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 };
+

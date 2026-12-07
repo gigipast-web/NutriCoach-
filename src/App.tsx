@@ -50,6 +50,7 @@ import { getUiCore } from './i18n/uiCoreI18n.ts';
 import confetti from 'canvas-confetti';
 import { CheckCircle2, AlertCircle, X, Volume2, VolumeX, Mic } from 'lucide-react';
 import { playWelcomeVoiceGreeting, stopSpeaking } from './utils/voiceCoach.ts';
+import { restorePlayBillingPurchases } from './services/playBillingService.ts';
 
 export default function App() {
   const { language, locale, isUniversalTranslateOpen } = useLanguage();
@@ -450,6 +451,43 @@ export default function App() {
     }
   }, []);
 
+  // Automatically sync Google Play Billing subscription when running inside Play Store Android TWA
+  useEffect(() => {
+    if (!user.isLoggedIn || typeof window === 'undefined' || typeof window.getDigitalGoodsService !== 'function') {
+      return;
+    }
+    let active = true;
+    restorePlayBillingPurchases(user.email)
+      .then((res) => {
+        if (!active) return;
+        if (res.isPremium) {
+          setUser((prev) => ({
+            ...prev,
+            isPremium: true,
+            subscriptionProvider: 'google_play',
+            playSubscriptionSku: res.sku || prev.playSubscriptionSku,
+          }));
+        } else if (
+          user.isPremium &&
+          user.subscriptionProvider === 'google_play' &&
+          res.verifyResult?.configured &&
+          !res.isPremium
+        ) {
+          setUser((prev) => ({
+            ...prev,
+            isPremium: false,
+          }));
+        }
+      })
+      .catch(() => {
+        // Silent no-op when Digital Goods API is unavailable
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user.isLoggedIn, user.email]);
+
   // Persist user
   useEffect(() => {
     localStorage.setItem('nutricoach_user', JSON.stringify(user));
@@ -596,17 +634,21 @@ export default function App() {
 
   const handleCancelSubscription = async () => {
     try {
-      await fetch('/api/stripe/cancel-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: user.email }),
-      });
+      if (user.subscriptionProvider !== 'google_play') {
+        await fetch('/api/stripe/cancel-subscription', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: user.email }),
+        });
+      }
     } catch (e) {
       console.warn('Erreur notification annulation:', e);
     }
     setUser((prev) => ({
       ...prev,
       isPremium: false,
+      subscriptionProvider: undefined,
+      playSubscriptionSku: undefined,
     }));
   };
 
@@ -967,6 +1009,8 @@ export default function App() {
       name: '',
       email: '',
       isPremium: false,
+      subscriptionProvider: undefined,
+      playSubscriptionSku: undefined,
       trialStartDate: preservedStart,
       trialDaysRemaining: computedRemaining,
     });
@@ -1102,11 +1146,13 @@ export default function App() {
             userEmail={user.email}
             userName={user.name}
             onLogout={handleLogout}
-            onPaymentSuccess={(customerEmail) => {
+            onPaymentSuccess={(customerEmail, meta) => {
               setUser((prev) => ({
                 ...prev,
                 isPremium: true,
                 email: customerEmail || prev.email,
+                subscriptionProvider: meta?.provider || 'stripe',
+                playSubscriptionSku: meta?.sku || prev.playSubscriptionSku,
               }));
               confetti({
                 particleCount: 120,
@@ -1272,8 +1318,13 @@ export default function App() {
       <PremiumModal
         isOpen={isPremiumModalOpen}
         onClose={() => setIsPremiumModalOpen(false)}
-        onUpgrade={() => {
-          setUser((prev) => ({ ...prev, isPremium: true }));
+        onUpgrade={(meta) => {
+          setUser((prev) => ({
+            ...prev,
+            isPremium: true,
+            subscriptionProvider: meta?.provider || 'stripe',
+            playSubscriptionSku: meta?.sku || prev.playSubscriptionSku,
+          }));
         }}
         onCancelSubscription={handleCancelSubscription}
         isDarkMode={isDarkMode}
@@ -1281,6 +1332,8 @@ export default function App() {
         userEmail={user.email}
         userName={user.name}
         isPremium={user.isPremium}
+        subscriptionProvider={user.subscriptionProvider}
+        playSubscriptionSku={user.playSubscriptionSku}
       />
 
       <AuthModal

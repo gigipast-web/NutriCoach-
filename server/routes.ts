@@ -19,6 +19,10 @@ import {
   cancelSubscription,
   createCustomerPortalSession,
 } from "./stripeService.ts";
+import {
+  getPlayBillingConfig,
+  verifyAndAcknowledgePlaySubscription,
+} from "./playBillingService.ts";
 
 export const apiRouter = Router();
 
@@ -502,3 +506,78 @@ const handleWebhook = async (req: Request, res: Response) => {
 };
 apiRouter.post("/stripe/webhook", express.raw({ type: "application/json" }), handleWebhook);
 apiRouter.post("/api/stripe/webhook", express.raw({ type: "application/json" }), handleWebhook);
+
+// Google Play Billing Config (non-secret SKUs & package info)
+const handlePlayBillingConfig = (_req: Request, res: Response) => {
+  res.json(getPlayBillingConfig());
+};
+apiRouter.get("/play-billing/config", handlePlayBillingConfig);
+apiRouter.get("/api/play-billing/config", handlePlayBillingConfig);
+
+// Google Play Billing Verify & Acknowledge Subscription Purchase
+const handleVerifyPlayPurchase = async (req: Request, res: Response) => {
+  try {
+    const { purchaseToken, sku, userEmail } = req.body || {};
+    if (typeof purchaseToken !== "string" || !purchaseToken.trim()) {
+      return res.status(400).json({
+        verified: false,
+        isPremium: false,
+        error: "Jeton d'achat Google Play requis.",
+      });
+    }
+
+    const result = await verifyAndAcknowledgePlaySubscription({
+      purchaseToken: purchaseToken.trim(),
+      sku: typeof sku === "string" ? sku.trim() : undefined,
+      userEmail: typeof userEmail === "string" ? userEmail.trim().slice(0, 200) : undefined,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    console.error("Google Play verify purchase error:", error);
+    const isClientInputErr =
+      typeof error?.message === "string" && error.message.toLowerCase().includes("invalide");
+    res.status(isClientInputErr ? 400 : 500).json({
+      verified: false,
+      isPremium: false,
+      error: error?.message || "Erreur lors de la vérification de l'achat Google Play.",
+    });
+  }
+};
+apiRouter.post("/play-billing/verify-purchase", handleVerifyPlayPurchase);
+apiRouter.post("/api/play-billing/verify-purchase", handleVerifyPlayPurchase);
+
+// Google Play Real-Time Developer Notifications (RTDN via Pub/Sub Push)
+const handlePlayRtdnWebhook = (req: Request, res: Response) => {
+  try {
+    const expectedToken = (process.env.GOOGLE_PLAY_RTDN_TOKEN || "").trim();
+    if (expectedToken) {
+      const providedToken =
+        typeof req.query.token === "string"
+          ? req.query.token
+          : typeof req.headers.authorization === "string"
+          ? req.headers.authorization.replace(/^Bearer\s+/i, "")
+          : "";
+      if (providedToken !== expectedToken) {
+        return res.status(401).json({ error: "Unauthorized RTDN caller" });
+      }
+    }
+
+    const encodedData = req.body?.message?.data;
+    if (typeof encodedData === "string" && encodedData.length > 0 && encodedData.length < 16384) {
+      const decoded = Buffer.from(encodedData, "base64").toString("utf8");
+      const notification = JSON.parse(decoded);
+      if (notification?.subscriptionNotification) {
+        console.log(
+          `[PlayBilling RTDN] notificationType=${notification.subscriptionNotification.notificationType}, sku=${notification.subscriptionNotification.subscriptionId}`
+        );
+      }
+    }
+    res.status(200).json({ received: true });
+  } catch (err) {
+    console.error("[PlayBilling RTDN] Parse error:", err);
+    res.status(400).json({ error: "Invalid RTDN payload" });
+  }
+};
+apiRouter.post("/play-billing/rtdn-webhook", handlePlayRtdnWebhook);
+apiRouter.post("/api/play-billing/rtdn-webhook", handlePlayRtdnWebhook);

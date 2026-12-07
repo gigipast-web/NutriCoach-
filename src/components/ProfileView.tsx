@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   User,
   Calculator,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Loader2,
   RefreshCw,
+  RotateCcw,
   Watch,
   Mic,
   Settings,
@@ -33,6 +34,12 @@ import {
 import { UserProfile, UserMetrics, ActivityEntry } from '../types.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiWellness } from '../i18n/uiWellnessI18n.ts';
+import { getPlayBillingDict } from '../i18n/playBillingI18n.ts';
+import {
+  detectPlayBillingEnvironment,
+  getPlaySubscriptionManageUrl,
+  restorePlayBillingPurchases,
+} from '../services/playBillingService.ts';
 import { LanguageSelector } from './LanguageSelector.tsx';
 import { SmartwatchSyncModal } from './SmartwatchSyncModal.tsx';
 import { useDecor } from '../theme/DecorContext.tsx';
@@ -71,6 +78,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 }) => {
   const { t, language, locale } = useLanguage();
   const w = getUiWellness(language);
+  const pb = getPlayBillingDict(language);
   const {
     decorMode,
     setDecorMode,
@@ -89,6 +97,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalNotice, setPortalNotice] = useState<string | null>(null);
   const [portalExternalUrl, setPortalExternalUrl] = useState<string | null>(null);
+  const [playBillingAvailable, setPlayBillingAvailable] = useState(false);
+  const [playRestoring, setPlayRestoring] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    detectPlayBillingEnvironment(locale).then((env) => {
+      if (active) setPlayBillingAvailable(env.available);
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  const isGooglePlayManaged =
+    user.subscriptionProvider === 'google_play' ||
+    (Boolean(user.isPremium) && playBillingAvailable && !user.subscriptionProvider);
 
   const bmiCategoryLabel =
     metrics.bmi < 18.5
@@ -125,6 +149,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleOpenStripePortal = async () => {
+    if (isGooglePlayManaged) {
+      setPortalExternalUrl(getPlaySubscriptionManageUrl(user.playSubscriptionSku));
+      return;
+    }
     if (!user.email) {
       setPortalNotice(w.profilePortalMissingEmail);
       setTimeout(() => setPortalNotice(null), 3500);
@@ -165,6 +193,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setTimeout(() => setPortalNotice(null), 4000);
     } finally {
       setPortalLoading(false);
+    }
+  };
+
+  const handleRestorePlayPurchases = async () => {
+    setPlayRestoring(true);
+    setPortalNotice(null);
+    try {
+      const result = await restorePlayBillingPurchases(user.email);
+      if (result.isPremium) {
+        onUpdateUser({
+          isPremium: true,
+          subscriptionProvider: 'google_play',
+          playSubscriptionSku: result.sku,
+        });
+        setPortalNotice(pb.googlePlayRestoreSuccess);
+      } else if (result.found && result.verifyResult && !result.verifyResult.configured) {
+        setPortalNotice(result.verifyResult.message || pb.googlePlayVerifyPending);
+      } else {
+        if (user.isPremium && user.subscriptionProvider === 'google_play' && result.verifyResult?.configured) {
+          onUpdateUser({ isPremium: false });
+        }
+        setPortalNotice(pb.googlePlayRestoreNone);
+      }
+    } finally {
+      setPlayRestoring(false);
+      setTimeout(() => setPortalNotice(null), 4500);
     }
   };
 
@@ -318,7 +372,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div
           id="btn-profile-menu-subscription"
           onClick={() => {
-            if (user.isPremium) {
+            if (user.isPremium && !isGooglePlayManaged) {
               setShowCancelModal(true);
             } else {
               const el = document.getElementById('section-subscription-management');
@@ -330,13 +384,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <CreditCard className="w-5 h-5 text-[#1F6F43] dark:text-emerald-400 shrink-0" />
             <span className="text-sm font-black text-black dark:text-white truncate">
-              {user.isPremium ? w.profileMenuUnsubscribe : w.profileMenuTrial}
+              {user.isPremium
+                ? isGooglePlayManaged
+                  ? pb.googlePlayManageBtn
+                  : w.profileMenuUnsubscribe
+                : w.profileMenuTrial}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {user.isPremium ? (
               <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                {w.profileUnsubscribeBtn}
+                {isGooglePlayManaged ? pb.googlePlayTrustLeft : w.profileUnsubscribeBtn}
               </span>
             ) : (
               <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
@@ -480,7 +538,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {portalExternalUrl && (
           <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <span className="font-bold text-emerald-900 dark:text-emerald-200">
-              {w.profilePortalReady}
+              {isGooglePlayManaged ? pb.googlePlaySubPortalReady : w.profilePortalReady}
             </span>
             <a
               id="link-open-stripe-portal"
@@ -489,7 +547,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black transition-colors"
             >
-              <span>{w.profileOpenPortalBtn}</span>
+              <span>
+                {isGooglePlayManaged ? pb.googlePlayOpenPlayStoreBtn : w.profileOpenPortalBtn}
+              </span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
@@ -498,28 +558,62 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {user.isPremium ? (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                id="btn-profile-unsubscribe"
-                onClick={() => setShowCancelModal(true)}
-                className="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-2 border-rose-300 dark:border-rose-800 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs"
-              >
-                <XCircle className="w-4 h-4 text-rose-500" />
-                {w.profileUnsubscribeFullBtn}
-              </button>
+              {isGooglePlayManaged ? (
+                <>
+                  <a
+                    id="btn-profile-manage-google-play"
+                    href={getPlaySubscriptionManageUrl(user.playSubscriptionSku)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border-2 border-emerald-300 dark:border-emerald-800 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-xs"
+                  >
+                    <ExternalLink className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    {pb.googlePlayManageBtn}
+                  </a>
 
-              <button
-                id="btn-profile-stripe-portal"
-                onClick={handleOpenStripePortal}
-                disabled={portalLoading}
-                className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
-              >
-                {portalLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <ExternalLink className="w-4 h-4 text-slate-400" />
-                )}
-                {w.profileManageInvoicesBtn}
-              </button>
+                  {playBillingAvailable && (
+                    <button
+                      type="button"
+                      id="btn-profile-sync-google-play"
+                      onClick={handleRestorePlayPurchases}
+                      disabled={playRestoring}
+                      className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      {playRestoring ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <RotateCcw className="w-4 h-4 text-slate-400" />
+                      )}
+                      {pb.googlePlayRestoreBtn}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    id="btn-profile-unsubscribe"
+                    onClick={() => setShowCancelModal(true)}
+                    className="px-5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-2 border-rose-300 dark:border-rose-800 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs"
+                  >
+                    <XCircle className="w-4 h-4 text-rose-500" />
+                    {w.profileUnsubscribeFullBtn}
+                  </button>
+
+                  <button
+                    id="btn-profile-stripe-portal"
+                    onClick={handleOpenStripePortal}
+                    disabled={portalLoading}
+                    className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    {portalLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <ExternalLink className="w-4 h-4 text-slate-400" />
+                    )}
+                    {w.profileManageInvoicesBtn}
+                  </button>
+                </>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -542,17 +636,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </span>
                 <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  {w.profileStripeSecure}
+                  {isGooglePlayManaged ? pb.googlePlayTrustLeft : w.profileStripeSecure}
                 </div>
                 <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  {w.profileCancelOneClick}
+                  {isGooglePlayManaged ? pb.googlePlayActiveNote : w.profileCancelOneClick}
                 </span>
               </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 text-xs text-slate-700 dark:text-slate-300">
               <p>
-                <strong>{w.profileYourRightsTitle}</strong> {w.profileYourRightsBody}
+                <strong>{w.profileYourRightsTitle}</strong>{' '}
+                {isGooglePlayManaged ? pb.googlePlayCancelNote : w.profileYourRightsBody}
               </p>
             </div>
           </div>
@@ -571,16 +666,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </p>
             </div>
 
-            <button
-              id="btn-subscribe-cta-profile"
-              onClick={onOpenPremium}
-              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-md hover:opacity-95 cursor-pointer shrink-0 transition-transform active:scale-95"
-            >
-              <Crown className="w-4 h-4 text-amber-300 fill-amber-300" />
-              {user.trialDaysRemaining <= 0
-                ? w.profilePayToContinueBtn
-                : w.profileActivatePremiumBtn}
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                id="btn-subscribe-cta-profile"
+                onClick={onOpenPremium}
+                className="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:opacity-95 cursor-pointer transition-transform active:scale-95"
+              >
+                <Crown className="w-4 h-4 text-amber-300 fill-amber-300" />
+                {user.trialDaysRemaining <= 0
+                  ? w.profilePayToContinueBtn
+                  : w.profileActivatePremiumBtn}
+              </button>
+
+              {playBillingAvailable && (
+                <button
+                  type="button"
+                  id="btn-profile-restore-google-play"
+                  onClick={handleRestorePlayPurchases}
+                  disabled={playRestoring}
+                  className="px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                >
+                  {playRestoring ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  )}
+                  <span>{pb.googlePlayRestoreBtn}</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

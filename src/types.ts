@@ -27,6 +27,8 @@ export interface UserProfile {
   waterTargetMl: number;
   stepTarget: number;
   isPremium: boolean;
+  subscriptionProvider?: 'stripe' | 'google_play';
+  playSubscriptionSku?: string;
   trialDaysRemaining: number;
   trialStartDate?: string;
   connectedWatch?: ConnectedWatchInfo;
