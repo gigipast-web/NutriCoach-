@@ -27,6 +27,7 @@ import { UserProfile, UserMetrics, ChatMessage, MealEntry, MealType } from '../t
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiWellness } from '../i18n/uiWellnessI18n.ts';
 import { getMealTypeLabelLocal } from '../i18n/uiTrackingI18n.ts';
+import { getHolidayPack } from '../i18n/holidayMenusI18n.ts';
 import { LANGUAGES, POPULAR_LANGUAGE_CODES, Language } from '../i18n/translations.ts';
 import { playMealVoiceReminder, speakText, stopSpeaking, getSpeechLocale } from '../utils/voiceCoach.ts';
 import { compressImageFileToDataUrl, captureVideoFrameToDataUrl } from '../utils/imageCompressor.ts';
@@ -52,6 +53,15 @@ interface AiCoachViewProps {
       portionGrams?: number;
     }
   ) => void;
+  onAddMealsBatch?: (
+    meals: Array<
+      Pick<MealEntry, 'foodName' | 'calories' | 'protein' | 'carbs' | 'fat'> & {
+        mealType?: MealType;
+        portionGrams?: number;
+      }
+    >,
+    toastLabel?: string
+  ) => void;
   isDarkMode: boolean;
 }
 
@@ -65,10 +75,12 @@ export const AiCoachView: React.FC<AiCoachViewProps> = ({
   onAnalyzeMealPhoto,
   onGenerateMenu,
   onAddMealFromAi,
+  onAddMealsBatch,
   isDarkMode,
 }) => {
   const { language, locale, setLanguage, triggerGoogleTranslate } = useLanguage();
   const w = getUiWellness(language);
+  const holidayPack = getHolidayPack(language);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [subTab, setSubTab] = useState<'chat' | 'photo' | 'generator'>(initialSubTab || 'chat');
@@ -187,6 +199,54 @@ export const AiCoachView: React.FC<AiCoachViewProps> = ({
   const [generatorPreference, setGeneratorPreference] = useState('standard');
   const [isGeneratingMenu, setIsGeneratingMenu] = useState(false);
   const [generatedMenu, setGeneratedMenu] = useState<any | null>(null);
+  const [aiMealAddedIdx, setAiMealAddedIdx] = useState<number | null>(null);
+
+  // Curated End-of-Year Holiday Menus state
+  const [selectedHolidayMenuId, setSelectedHolidayMenuId] = useState<string>(
+    holidayPack.menus[0]?.id || 'menu_reveillon_noel'
+  );
+  const [holidayFullAddedId, setHolidayFullAddedId] = useState<string | null>(null);
+  const [holidayMealAddedKey, setHolidayMealAddedKey] = useState<string | null>(null);
+
+  const activeHolidayMenu =
+    holidayPack.menus.find((m) => m.id === selectedHolidayMenuId) || holidayPack.menus[0];
+
+  const handleAddFullHolidayMenu = () => {
+    if (!activeHolidayMenu) return;
+    const batch = activeHolidayMenu.meals.map((m) => ({
+      foodName: m.foodName,
+      calories: m.calories,
+      protein: m.protein,
+      carbs: m.carbs,
+      fat: m.fat,
+      mealType: m.mealType,
+      portionGrams: m.portionGrams,
+    }));
+    if (onAddMealsBatch) {
+      onAddMealsBatch(batch, `${activeHolidayMenu.icon} ${holidayPack.ui.addedFullMenuToast}`);
+    } else {
+      batch.forEach((m) => onAddMealFromAi(m));
+    }
+    setHolidayFullAddedId(activeHolidayMenu.id);
+    setTimeout(() => setHolidayFullAddedId(null), 3000);
+  };
+
+  const handleAddSingleHolidayMeal = (
+    meal: (typeof activeHolidayMenu.meals)[number],
+    key: string
+  ) => {
+    onAddMealFromAi({
+      foodName: meal.foodName,
+      calories: meal.calories,
+      protein: meal.protein,
+      carbs: meal.carbs,
+      fat: meal.fat,
+      mealType: meal.mealType,
+      portionGrams: meal.portionGrams,
+    });
+    setHolidayMealAddedKey(key);
+    setTimeout(() => setHolidayMealAddedKey(null), 2200);
+  };
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1572,23 +1632,211 @@ export const AiCoachView: React.FC<AiCoachViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {generatedMenu.meals?.map((meal: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className={`p-4 rounded-2xl border ${
-                      isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'
-                    } space-y-2`}
-                  >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 rounded-md">
-                      {meal.mealType}
-                    </span>
-                    <h4 className="font-extrabold text-sm text-slate-800 dark:text-white">{meal.title}</h4>
-                    <p className="text-xs text-slate-500 leading-snug">{meal.description}</p>
-                    <span className="text-xs font-black text-slate-900 dark:text-white block pt-1">
-                      {meal.calories} kcal
-                    </span>
+                {generatedMenu.meals?.map((meal: any, idx: number) => {
+                  const inferredTypes: MealType[] = ['petit_dejeuner', 'dejeuner', 'collation', 'diner'];
+                  const mappedType = inferredTypes[idx % 4];
+                  return (
+                    <div
+                      key={idx}
+                      className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
+                        isDarkMode ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
+                          {meal.mealType}
+                        </span>
+                        <h4 className="font-extrabold text-sm text-slate-800 dark:text-white leading-snug">
+                          {meal.title}
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                          {meal.description}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <span className="text-xs font-black text-slate-900 dark:text-white">
+                          {meal.calories} kcal
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onAddMealFromAi({
+                              foodName: meal.title,
+                              calories: Number(meal.calories) || 350,
+                              protein: Number(meal.protein) || 20,
+                              carbs: Number(meal.carbs) || 35,
+                              fat: Number(meal.fat) || 12,
+                              mealType: mappedType,
+                              portionGrams: Number(meal.portionGrams) || 250,
+                            });
+                            setAiMealAddedIdx(idx);
+                            setTimeout(() => setAiMealAddedIdx(null), 2000);
+                          }}
+                          title={w.coachAddToJournal}
+                          className="min-w-[36px] min-h-[36px] px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          {aiMealAddedIdx === idx ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Curated End-of-Year Holiday Menus Section */}
+          {activeHolidayMenu && (
+            <div
+              id="holiday-menus-showcase"
+              className={`pt-6 border-t space-y-5 ${
+                isDarkMode ? 'border-slate-800' : 'border-slate-200'
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  🎄 {holidayPack.ui.badge}
+                </div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  {holidayPack.ui.sectionTitle}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
+                  {holidayPack.ui.sectionSubtitle}
+                </p>
+              </div>
+
+              {/* 4 Holiday Day Menu Selector Tabs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {holidayPack.menus.map((menu) => {
+                  const isSelected = menu.id === activeHolidayMenu.id;
+                  return (
+                    <button
+                      key={menu.id}
+                      id={`btn-select-holiday-menu-${menu.id}`}
+                      type="button"
+                      onClick={() => setSelectedHolidayMenuId(menu.id)}
+                      className={`min-h-[52px] text-left p-3 rounded-2xl border transition-all cursor-pointer flex items-start gap-2.5 ${
+                        isSelected
+                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                          : isDarkMode
+                          ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-amber-600/60'
+                          : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-amber-400'
+                      }`}
+                    >
+                      <span className="text-lg leading-none shrink-0 mt-0.5">{menu.icon}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black leading-snug line-clamp-2">
+                          {menu.title}
+                        </div>
+                        <div
+                          className={`text-[11px] font-bold mt-0.5 ${
+                            isSelected ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {menu.totalCalories} {holidayPack.ui.kcalUnit}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Holiday Menu Details + Full Day Action */}
+              <div
+                className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${
+                  isDarkMode
+                    ? 'bg-slate-800/50 border-amber-800/40'
+                    : 'bg-amber-50/40 border-amber-200/80'
+                }`}
+              >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-black text-base text-slate-900 dark:text-white">
+                        {activeHolidayMenu.icon} {activeHolidayMenu.title}
+                      </h4>
+                      <span className="text-xs font-black text-amber-700 dark:text-amber-300">
+                        {activeHolidayMenu.totalCalories} {holidayPack.ui.kcalUnit}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      {activeHolidayMenu.subtitle}
+                    </p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold pt-0.5">
+                      💡 {activeHolidayMenu.coachTip}
+                    </p>
                   </div>
-                ))}
+
+                  <button
+                    id="btn-add-full-holiday-menu"
+                    type="button"
+                    onClick={handleAddFullHolidayMenu}
+                    className="min-h-[44px] shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                  >
+                    {holidayFullAddedId === activeHolidayMenu.id ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>{holidayPack.ui.addedFullMenuToast}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>{holidayPack.ui.addFullMenuBtn}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* 4 Meal Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {activeHolidayMenu.meals.map((meal, idx) => {
+                    const key = `${activeHolidayMenu.id}_${idx}`;
+                    const isAdded = holidayMealAddedKey === key;
+                    const typeArg = meal.mealType === 'petit_dejeuner' ? 'petit-dejeuner' : meal.mealType;
+                    return (
+                      <div
+                        key={key}
+                        className={`p-3.5 rounded-2xl border flex flex-col justify-between gap-3 ${
+                          isDarkMode
+                            ? 'bg-slate-900 border-slate-700'
+                            : 'bg-white border-slate-200/90'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            {getMealTypeLabelLocal(language, typeArg, false)}
+                          </div>
+                          <h5 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug">
+                            {meal.foodName}
+                          </h5>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                            {meal.description}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <div>
+                            <div className="text-xs font-black text-slate-900 dark:text-white">
+                              {meal.calories} {holidayPack.ui.kcalUnit}
+                            </div>
+                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                              P {meal.protein}g · G {meal.carbs}g · L {meal.fat}g
+                            </div>
+                          </div>
+                          <button
+                            id={`btn-add-holiday-meal-${key}`}
+                            type="button"
+                            onClick={() => handleAddSingleHolidayMeal(meal, key)}
+                            title={holidayPack.ui.addSingleMealTitle}
+                            className="min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          >
+                            {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

@@ -648,4 +648,9 @@ export const foodDatabase: FoodItem[] = [
   { id: 'f14', name: 'Café au lait (1 tasse)', calories: 53, protein: 3.3, carbs: 5.3, fat: 2.3, servingSize: '150ml', category: 'Boissons' },
   { id: 'f15', name: 'Thé ou Infusion nature sans sucre', calories: 2, protein: 0, carbs: 0.2, fat: 0, servingSize: '200ml', category: 'Boissons' },
   { id: 'f16', name: 'Eau minérale ou de source (1 verre)', calories: 0, protein: 0, carbs: 0, fat: 0, servingSize: '250ml', category: 'Boissons' },
+  { id: 'f17', name: 'Huîtres fraîches au citron (6 pièces)', calories: 70, protein: 8, carbs: 4, fat: 2, servingSize: '90g', category: 'Fêtes de fin d’année' },
+  { id: 'f18', name: 'Saumon fumé sauvage (2 tranches)', calories: 130, protein: 15, carbs: 0.4, fat: 7.5, servingSize: '70g', category: 'Fêtes de fin d’année' },
+  { id: 'f19', name: 'Noix de Saint-Jacques snackées (120g)', calories: 135, protein: 22, carbs: 3.5, fat: 3.6, servingSize: '120g', category: 'Fêtes de fin d’année' },
+  { id: 'f20', name: 'Chapon rôti aux marrons (180g)', calories: 310, protein: 36, carbs: 18, fat: 9.5, servingSize: '180g', category: 'Fêtes de fin d’année' },
+  { id: 'f21', name: 'Part de bûche légère chocolat-framboise (100g)', calories: 195, protein: 7, carbs: 24, fat: 7, servingSize: '100g', category: 'Fêtes de fin d’année' },
 ];

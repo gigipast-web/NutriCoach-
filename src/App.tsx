@@ -200,13 +200,22 @@ export default function App() {
     return initialActivities;
   });
 
-  // Recipes with weekly seasonal rotation & custom AI generation
+  // Recipes with weekly seasonal rotation, holiday catalog sync & custom AI generation
   const [recipes, setRecipes] = useState<Recipe[]>(() => {
     const saved = localStorage.getItem('nutricoach_recipes');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const catalogById = new Map(ALL_SEASONAL_RECIPES.map((r) => [r.id, r]));
+          const savedIds = new Set(parsed.map((r: Recipe) => r.id));
+          const missingCatalog = ALL_SEASONAL_RECIPES.filter((r) => !savedIds.has(r.id));
+          const refreshedSaved = parsed.map((r: Recipe) => {
+            const latest = catalogById.get(r.id);
+            return latest ? { ...latest } : r;
+          });
+          return [...missingCatalog, ...refreshedSaved];
+        }
       } catch (e) {}
     }
     return ALL_SEASONAL_RECIPES;
@@ -803,6 +812,32 @@ export default function App() {
     });
   };
 
+  const handleAddMealsBatch = (
+    batchMeals: Array<
+      Pick<MealEntry, 'foodName' | 'calories' | 'protein' | 'carbs' | 'fat'> & {
+        mealType?: MealType;
+        portionGrams?: number;
+      }
+    >,
+    toastLabel?: string
+  ) => {
+    const nowIso = new Date().toISOString();
+    const newEntries: MealEntry[] = batchMeals.map((meal, idx) => ({
+      id: `meal_${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 4)}`,
+      mealType: meal.mealType || 'dejeuner',
+      foodName: meal.foodName,
+      calories: meal.calories,
+      protein: meal.protein,
+      carbs: meal.carbs,
+      fat: meal.fat,
+      portionGrams: meal.portionGrams || 220,
+      timestamp: nowIso,
+    }));
+    setMeals((prev) => [...newEntries, ...prev]);
+    const totalCal = newEntries.reduce((acc, m) => acc + m.calories, 0);
+    triggerToast(toastLabel || core.toastMealAdded(`${newEntries.length} repas`, totalCal));
+  };
+
   const handleSendMessage = async (text: string) => {
     const userMsg: ChatMessage = {
       id: `msg_${Date.now()}`,
@@ -1227,6 +1262,7 @@ export default function App() {
                 onAnalyzeMealPhoto={handleAnalyzeMealPhoto}
                 onGenerateMenu={handleGenerateMenu}
                 onAddMealFromAi={handleAddMealFromAi}
+                onAddMealsBatch={handleAddMealsBatch}
                 isDarkMode={isDarkMode}
               />
             )}
@@ -1263,6 +1299,11 @@ export default function App() {
                 user={user}
                 onAddMealFromRecipe={handleAddMealFromRecipe}
                 onAddNewWeeklyRecipes={handleAddNewWeeklyRecipes}
+                onOpenHolidayMenus={() => {
+                  setCoachSubTab('generator');
+                  setCoachSubTabTrigger((c) => c + 1);
+                  handleSelectTab('aicoach');
+                }}
                 isDarkMode={isDarkMode}
               />
             )}

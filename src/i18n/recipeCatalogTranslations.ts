@@ -1,13 +1,29 @@
 import { RECIPE_CATALOG_PART1, type StaticTranslatedRecipe } from './recipeCatalogEu1.ts';
 import { RECIPE_CATALOG_PART2 } from './recipeCatalogEu2.ts';
+import { HOLIDAY_RECIPES_WEST } from './holidayRecipesWest.ts';
+import { HOLIDAY_RECIPES_EAST_GLOBAL } from './holidayRecipesEastGlobal.ts';
 import type { Recipe } from '../types.ts';
 
 export type { StaticTranslatedRecipe };
 
-export const RECIPE_CATALOG_TRANSLATIONS: Record<string, Record<string, StaticTranslatedRecipe>> = {
+const RAW_BASE_CATALOG: Record<string, Record<string, StaticTranslatedRecipe>> = {
   ...RECIPE_CATALOG_PART1,
   ...RECIPE_CATALOG_PART2,
 };
+
+const HOLIDAY_MERGED: Record<string, Record<string, StaticTranslatedRecipe>> = {
+  ...HOLIDAY_RECIPES_WEST,
+  ...HOLIDAY_RECIPES_EAST_GLOBAL,
+};
+
+export const RECIPE_CATALOG_TRANSLATIONS: Record<string, Record<string, StaticTranslatedRecipe>> =
+  Object.keys(RAW_BASE_CATALOG).reduce((acc, lang) => {
+    acc[lang] = {
+      ...RAW_BASE_CATALOG[lang],
+      ...(HOLIDAY_MERGED[lang] || {}),
+    };
+    return acc;
+  }, {} as Record<string, Record<string, StaticTranslatedRecipe>>);
 
 export const WEEKLY_THEMES_I18N: Record<string, string[]> = {
   fr: [

@@ -28,6 +28,7 @@ interface RecipesViewProps {
   user: UserProfile;
   onAddMealFromRecipe: (recipe: Recipe) => void;
   onAddNewWeeklyRecipes?: (newRecipes: Recipe[]) => void;
+  onOpenHolidayMenus?: () => void;
   isDarkMode: boolean;
 }
 
@@ -59,6 +60,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
   user,
   onAddMealFromRecipe,
   onAddNewWeeklyRecipes,
+  onOpenHolidayMenus,
   isDarkMode,
 }) => {
   const { language } = useLanguage();
@@ -222,6 +224,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
 
   const categories = [
     { id: 'nouveautes_semaine', label: ui.catWeekly },
+    { id: 'fetes_fin_annee', label: ui.catHolidays },
     { id: 'all', label: ui.catAll },
     { id: 'riches_proteines', label: ui.catProtein },
     { id: 'faibles_calories', label: ui.catLowCal },
@@ -233,6 +236,13 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
   const filteredRecipes = recipes.filter((r) => {
     if (selectedCategory === 'nouveautes_semaine') {
       return r.isNewThisWeek || r.tags?.some((t) => t.toLowerCase().includes('semaine'));
+    }
+    if (selectedCategory === 'fetes_fin_annee') {
+      return (
+        r.isHoliday ||
+        r.id.startsWith('h_') ||
+        r.tags?.some((t) => /fête|holiday|noël|navidad|weihnacht|fest|natale/i.test(t))
+      );
     }
     if (selectedCategory === 'all') return true;
     if (selectedCategory === 'sans_gluten') {
@@ -434,6 +444,53 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
         </div>
       </div>
 
+      {/* End-of-Year Festive Collection Banner */}
+      <div
+        id="holiday-recipes-showcase-banner"
+        className={`p-5 rounded-3xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+          isDarkMode
+            ? 'bg-gradient-to-r from-amber-950/50 via-rose-950/40 to-slate-900 border-amber-800/40 text-white'
+            : 'bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/60 border-amber-200/80 text-slate-900'
+        }`}
+      >
+        <div className="space-y-1 max-w-2xl">
+          <div className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            🎄 {ui.holidayBadge}
+          </div>
+          <h3 className="text-base sm:text-lg font-black tracking-tight">
+            {ui.holidayBannerTitle}
+          </h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            {ui.holidayBannerDesc}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <button
+            id="btn-view-holiday-recipes"
+            type="button"
+            onClick={() => setSelectedCategory('fetes_fin_annee')}
+            className="min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-all cursor-pointer"
+          >
+            {ui.holidayViewBtn}
+          </button>
+          {onOpenHolidayMenus && (
+            <button
+              id="btn-open-holiday-day-menus"
+              type="button"
+              onClick={onOpenHolidayMenus}
+              className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-extrabold border transition-all cursor-pointer ${
+                isDarkMode
+                  ? 'bg-slate-800/90 hover:bg-slate-800 border-amber-700/50 text-amber-200'
+                  : 'bg-white hover:bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              {ui.holidayMenusBtn}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Shopping List drawer/panel */}
       {showShoppingList && (
         <div
@@ -542,8 +599,16 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
                 </div>
               )}
 
+              {/* Holiday Festive Badge */}
+              {recipe.isHoliday && !recipe.isWeeklyStar && (
+                <div className="absolute top-3 left-3 bg-gradient-to-r from-rose-600 to-amber-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-md">
+                  <span>🎄</span>
+                  {ui.holidayBadge}
+                </div>
+              )}
+
               {/* New This Week Badge */}
-              {recipe.isNewThisWeek && !recipe.isWeeklyStar && (
+              {recipe.isNewThisWeek && !recipe.isWeeklyStar && !recipe.isHoliday && (
                 <div className="absolute top-3 left-3 bg-emerald-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-md">
                   <Sparkles className="w-3 h-3 text-amber-300" />
                   {ui.newThisWeek}

@@ -36,9 +36,20 @@ export interface RecipesUiStrings {
   toastUpToDate: string;
   toastGenError: string;
   translatingLabel: string;
+  catHolidays: string;
+  holidayBadge: string;
+  holidayBannerTitle: string;
+  holidayBannerDesc: string;
+  holidayViewBtn: string;
+  holidayMenusBtn: string;
 }
 
-const RECIPES_UI: Record<string, RecipesUiStrings> = {
+type BaseRecipesUi = Omit<
+  RecipesUiStrings,
+  'catHolidays' | 'holidayBadge' | 'holidayBannerTitle' | 'holidayBannerDesc' | 'holidayViewBtn' | 'holidayMenusBtn'
+>;
+
+const RECIPES_UI: Record<string, BaseRecipesUi> = {
   fr: {
     weeklyNewBadge: 'Nouveautés chaque semaine',
     weeklySubtitle: 'Chaque semaine, découvrez des recettes de saison inédites, équilibrées et conçues par des nutritionnistes pour atteindre votre objectif sans lassitude.',
@@ -860,6 +871,184 @@ const RECIPES_UI: Record<string, RecipesUiStrings> = {
   },
 };
 
+type HolidayExtraStrings = Pick<
+  RecipesUiStrings,
+  'catHolidays' | 'holidayBadge' | 'holidayBannerTitle' | 'holidayBannerDesc' | 'holidayViewBtn' | 'holidayMenusBtn'
+>;
+
+const RECIPES_HOLIDAY_EXTRAS: Record<string, HolidayExtraStrings> = {
+  fr: {
+    catHolidays: '🎄 Fêtes de fin d’année',
+    holidayBadge: 'Fêtes 🎄',
+    holidayBannerTitle: 'Carte Spéciale Fêtes de Fin d’Année',
+    holidayBannerDesc: 'Entrées festives, chapon aux marrons, risotto aux cèpes et bûche légère : savourez Noël & le Nouvel An sans excès.',
+    holidayViewBtn: 'Voir les 6 recettes de fêtes',
+    holidayMenusBtn: 'Menus complets Réveillon',
+  },
+  en: {
+    catHolidays: '🎄 Year-End Holidays',
+    holidayBadge: 'Holiday 🎄',
+    holidayBannerTitle: 'Year-End Holiday Special Collection',
+    holidayBannerDesc: 'Scallop carpaccio, roast capon with chestnuts, porcini risotto & light berry yule log: celebrate guilt-free.',
+    holidayViewBtn: 'View 6 holiday recipes',
+    holidayMenusBtn: 'Full holiday day menus',
+  },
+  es: {
+    catHolidays: '🎄 Fiestas de Fin de Año',
+    holidayBadge: 'Fiestas 🎄',
+    holidayBannerTitle: 'Carta Especial Fiestas de Fin de Año',
+    holidayBannerDesc: 'Vieiras con cítricos, capón con castañas, risotto de boletus y tronco ligero para celebrar sin excesos.',
+    holidayViewBtn: 'Ver las 6 recetas festivas',
+    holidayMenusBtn: 'Menús completos de fiesta',
+  },
+  de: {
+    catHolidays: '🎄 Festtage zum Jahresende',
+    holidayBadge: 'Festtage 🎄',
+    holidayBannerTitle: 'Spezielle Festtagskarte zum Jahresende',
+    holidayBannerDesc: 'Jakobsmuscheln, Kapaun mit Maronen, Steinpilz-Risotto & leichte Schokorolle – genießen ohne Reue.',
+    holidayViewBtn: '6 Festtagsrezepte ansehen',
+    holidayMenusBtn: 'Komplette Festtagsmenüs',
+  },
+  it: {
+    catHolidays: '🎄 Feste di Fine Anno',
+    holidayBadge: 'Feste 🎄',
+    holidayBannerTitle: 'Menu Speciale Feste di Fine Anno',
+    holidayBannerDesc: 'Capesante agli agrumi, cappone alle castagne, risotto ai porcini e tronchetto leggero senza sensi di colpa.',
+    holidayViewBtn: 'Vedi le 6 ricette festive',
+    holidayMenusBtn: 'Menu completi delle feste',
+  },
+  pt: {
+    catHolidays: '🎄 Festas de Fim de Ano',
+    holidayBadge: 'Festas 🎄',
+    holidayBannerTitle: 'Carta Especial Festas de Fim de Ano',
+    holidayBannerDesc: 'Vieiras, capão com castanhas, risoto de boletos e tronco leve para celebrar o Natal e Ano Novo em forma.',
+    holidayViewBtn: 'Ver 6 receitas festivas',
+    holidayMenusBtn: 'Menus completos de festa',
+  },
+  nl: {
+    catHolidays: '🎄 Feestdagen',
+    holidayBadge: 'Feest 🎄',
+    holidayBannerTitle: 'Speciale Feestdagen Collectie',
+    holidayBannerDesc: 'Coquilles, kapoen met kastanjes, paddenstoelenrisotto en lichte kerstrol: feest vieren zonder overdaad.',
+    holidayViewBtn: 'Bekijk 6 feestrecepten',
+    holidayMenusBtn: 'Complete feestmenu’s',
+  },
+  pl: {
+    catHolidays: '🎄 Święta i Nowy Rok',
+    holidayBadge: 'Święta 🎄',
+    holidayBannerTitle: 'Specjalna Karta Świąteczno-Sylwestrowa',
+    holidayBannerDesc: 'Przegrzebki w cytrusach, drób z kasztanami, risotto z borowikami i lekka rolada czekoladowa.',
+    holidayViewBtn: 'Zobacz 6 przepisów świątecznych',
+    holidayMenusBtn: 'Pełne menu świąteczne',
+  },
+  no: {
+    catHolidays: '🎄 Jul & Nyttår',
+    holidayBadge: 'Høytid 🎄',
+    holidayBannerTitle: 'Spesialmeny for Jul og Nyttår',
+    holidayBannerDesc: 'Kamskjell, kalkun med kastanjer, steinsopprisotto og lett julerull uten dårlig samvittighet.',
+    holidayViewBtn: 'Se 6 høytidsoppskrifter',
+    holidayMenusBtn: 'Komplette høytidsmenyer',
+  },
+  sv: {
+    catHolidays: '🎄 Jul & Nyår',
+    holidayBadge: 'Helg 🎄',
+    holidayBannerTitle: 'Jul- & Nyårsspecial',
+    holidayBannerDesc: 'Pilgrimsmusslor, kalkon med kastanjer, svamprisotto och lätt chokladstubbe – njut utan överflöd.',
+    holidayViewBtn: 'Visa 6 helgrecept',
+    holidayMenusBtn: 'Hela helgmenyer',
+  },
+  da: {
+    catHolidays: '🎄 Jul & Nytår',
+    holidayBadge: 'Højtid 🎄',
+    holidayBannerTitle: 'Specialmenu til Jul & Nytår',
+    holidayBannerDesc: 'Kammuslinger, kalkun med kastanjer, svamperisotto og let julekage uden dårlig samvittighed.',
+    holidayViewBtn: 'Se 6 højtidsopskrifter',
+    holidayMenusBtn: 'Komplette festmenuer',
+  },
+  fi: {
+    catHolidays: '🎄 Joulu & Uusi vuosi',
+    holidayBadge: 'Juhla 🎄',
+    holidayBannerTitle: 'Vuoden lopun Juhlavalikoima',
+    holidayBannerDesc: 'Kampasimpukoita, kalkkunaa kastanjoilla, herkkutattirisottoa ja kevyttä jouluhalkoa kevyesti.',
+    holidayViewBtn: 'Katso 6 juhlareseptiä',
+    holidayMenusBtn: 'Koko päivän juhlamenut',
+  },
+  ru: {
+    catHolidays: '🎄 Новый год и Рождество',
+    holidayBadge: 'Праздник 🎄',
+    holidayBannerTitle: 'Специальное праздничное меню к Новому году',
+    holidayBannerDesc: 'Гребешки в цитрусах, птица с каштанами, ризотто с белыми грибами и лёгкое шоколадное полено.',
+    holidayViewBtn: 'Смотреть 6 праздничных рецептов',
+    holidayMenusBtn: 'Готовые меню на день',
+  },
+  ja: {
+    catHolidays: '🎄 年末年始ホリデー',
+    holidayBadge: 'ホリデー 🎄',
+    holidayBannerTitle: '年末年始スペシャルレシピ',
+    holidayBannerDesc: 'ホタテのカルパッチョ、チキンと栗のロースト、ポルチーニリゾット＆軽めブッシュドノエル。',
+    holidayViewBtn: '6つのホリデーレシピを見る',
+    holidayMenusBtn: '1日ホリデーメニューを見る',
+  },
+  zh: {
+    catHolidays: '🎄 年末节日季',
+    holidayBadge: '节日 🎄',
+    holidayBannerTitle: '年末节日专属轻食精选',
+    holidayBannerDesc: '柑橘扇贝、板栗烤鸡、牛肝菌藜麦烩饭与轻脂木柴蛋糕，欢庆佳节零负担。',
+    holidayViewBtn: '查看6道节日食谱',
+    holidayMenusBtn: '查看全天节日菜单',
+  },
+  ar: {
+    catHolidays: '🎄 أعياد نهاية العام',
+    holidayBadge: 'أعياد 🎄',
+    holidayBannerTitle: 'مجموعة أعياد نهاية العام الخاصة',
+    holidayBannerDesc: 'اسكالوب بالحمضيات، ديك رومي بالكستناء، ريزوتو بالفطر البري وحلوى شوكولاتة خفيفة.',
+    holidayViewBtn: 'عرض 6 وصفات احتفالية',
+    holidayMenusBtn: 'قوائم الأعياد الكاملة',
+  },
+  tr: {
+    catHolidays: '🎄 Yılbaşı Özel',
+    holidayBadge: 'Yılbaşı 🎄',
+    holidayBannerTitle: 'Yılbaşı & Yeni Yıl Özel Seçkisi',
+    holidayBannerDesc: 'Deniz tarağı carpaccio, kestaneli hindi, porçini risotto ve hafif ahududulu kütük pasta.',
+    holidayViewBtn: '6 yılbaşı tarifini gör',
+    holidayMenusBtn: 'Tam yılbaşı menüleri',
+  },
+  el: {
+    catHolidays: '🎄 Γιορτές Τέλους Έτους',
+    holidayBadge: 'Γιορτές 🎄',
+    holidayBannerTitle: 'Ειδική Εορταστική Συλλογή',
+    holidayBannerDesc: 'Χτένια με εσπεριδοειδή, γαλοπούλα με κάστανα, ριζότο πορτσίνι & ελαφρύς κορμός σοκολάτας.',
+    holidayViewBtn: 'Δείτε τις 6 εορταστικές συνταγές',
+    holidayMenusBtn: 'Πλήρη εορταστικά μενού',
+  },
+  cs: {
+    catHolidays: '🎄 Vánoce & Silvestr',
+    holidayBadge: 'Svátky 🎄',
+    holidayBannerTitle: 'Speciální Sváteční Kolekce',
+    holidayBannerDesc: 'Mušle sv. Jakuba, drůbež na kaštanech, hříbkové rizoto a lehká čokoládová roláda.',
+    holidayViewBtn: 'Zobrazit 6 svátečních receptů',
+    holidayMenusBtn: 'Celodenní sváteční menu',
+  },
+  ro: {
+    catHolidays: '🎄 Sărbătorile de Iarnă',
+    holidayBadge: 'Sărbători 🎄',
+    holidayBannerTitle: 'Colecție Specială Sărbătorile de Iarnă',
+    holidayBannerDesc: 'Scoici Saint-Jacques, curcan cu castane, risotto cu hribi și ruladă ușoară cu cacao și zmeură.',
+    holidayViewBtn: 'Vezi cele 6 rețete festive',
+    holidayMenusBtn: 'Meniuri complete de sărbători',
+  },
+  uk: {
+    catHolidays: '🎄 Різдво та Новий рік',
+    holidayBadge: 'Свято 🎄',
+    holidayBannerTitle: 'Спеціальна святкова колекція до кінця року',
+    holidayBannerDesc: 'Гребінці з цитрусами, птиця з каштанами, різото з білими грибами та легке шоколадне поліно.',
+    holidayViewBtn: 'Переглянути 6 святкових рецептів',
+    holidayMenusBtn: 'Повні святкові меню',
+  },
+};
+
 export function getRecipesUi(language: string): RecipesUiStrings {
-  return RECIPES_UI[language] || RECIPES_UI.en;
+  const base = RECIPES_UI[language] || RECIPES_UI.en;
+  const extra = RECIPES_HOLIDAY_EXTRAS[language] || RECIPES_HOLIDAY_EXTRAS.en;
+  return { ...base, ...extra };
 }

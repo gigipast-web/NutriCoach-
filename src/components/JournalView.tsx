@@ -22,6 +22,7 @@ import { initialUser } from '../data/initialData.ts';
 import { estimateMealFromText, MealCalculationResult } from '../utils/mealEstimator.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { getUiTracking, getMealTypeLabelLocal } from '../i18n/uiTrackingI18n.ts';
+import { getHolidayPack, type HolidayQuickMealItem } from '../i18n/holidayMenusI18n.ts';
 import { WeeklyMealRecap } from './WeeklyMealRecap.tsx';
 import {
   BlossomFlower,
@@ -77,6 +78,36 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
   const FRESH_FRUITS = trk.fruits;
   const quickMealExamples = trk.quickExamples;
+  const holidayPack = useMemo(() => getHolidayPack(language), [language]);
+
+  const handleApplyHolidayQuickMeal = (item: HolidayQuickMealItem) => {
+    setFoodName(item.foodText);
+    setCalories(String(item.calories));
+    setProtein(String(item.protein));
+    setCarbs(String(item.carbs));
+    setFat(String(item.fat));
+    setPortionGrams(String(item.portionGrams));
+    setCalculationResult({
+      foodName: item.foodText,
+      totalCalories: item.calories,
+      totalPortionGrams: item.portionGrams,
+      totalProtein: item.protein,
+      totalCarbs: item.carbs,
+      totalFat: item.fat,
+      items: [
+        {
+          name: item.label,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fat: item.fat,
+          portionGrams: item.portionGrams,
+        },
+      ],
+      explanation: holidayPack.ui.quickJournalBadge,
+      isAiRefined: false,
+    });
+  };
 
   const handleOpenAddModal = (type: MealType) => {
     setSelectedMealType(type);
@@ -703,6 +734,26 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-300 transition-colors cursor-pointer"
                   >
                     {ex}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Festive End-of-Year Quick Suggestions */}
+            <div className="mb-4">
+              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 block mb-1.5">
+                🎄 {holidayPack.ui.quickJournalTitle}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {holidayPack.quickMeals.map((item) => (
+                  <button
+                    key={item.id}
+                    id={`btn-holiday-quick-${item.id}`}
+                    type="button"
+                    onClick={() => handleApplyHolidayQuickMeal(item)}
+                    className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50/90 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 transition-colors cursor-pointer"
+                  >
+                    {item.label} · {item.calories} {holidayPack.ui.kcalUnit}
                   </button>
                 ))}
               </div>

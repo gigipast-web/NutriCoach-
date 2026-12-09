@@ -110,6 +110,28 @@ export interface Recipe {
   weekLabel?: string;
   isNewThisWeek?: boolean;
   isWeeklyStar?: boolean;
+  isHoliday?: boolean;
+}
+
+export interface HolidayMenuMeal {
+  mealType: MealType;
+  foodName: string;
+  description: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  portionGrams: number;
+}
+
+export interface HolidayDayMenu {
+  id: string;
+  icon: string;
+  title: string;
+  subtitle: string;
+  totalCalories: number;
+  coachTip: string;
+  meals: HolidayMenuMeal[];
 }
 
 export interface Badge {
