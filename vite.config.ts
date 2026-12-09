@@ -29,8 +29,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'NutriCoach Minceur - Coach Nutrition & Perte de Poids',
-          short_name: 'NutriCoach',
+          name: 'NutriCoach Minceur',
+          short_name: 'NutriCoach Minceur',
           description:
             "NutriCoach Minceur : Application d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
           start_url: '/',
