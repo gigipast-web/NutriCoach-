@@ -1,15 +1,26 @@
 import crypto from "crypto";
 
 interface ServiceAccountCredentials {
+  kind: "service_account";
   client_email: string;
   private_key: string;
   token_uri?: string;
 }
 
+interface OAuthClientCredentials {
+  kind: "oauth_client";
+  client_id: string;
+  client_secret: string;
+  refresh_token: string;
+  token_uri?: string;
+}
+
+type PlayAuthCredentials = ServiceAccountCredentials | OAuthClientCredentials;
+
 interface CachedAccessToken {
   accessToken: string;
   expiresAtMs: number;
-  clientEmail: string;
+  cacheKey: string;
 }
 
 let cachedToken: CachedAccessToken | null = null;
@@ -33,7 +44,7 @@ export function getPlayProductSkus() {
   return { monthly, yearly };
 }
 
-function parseServiceAccountCredentials(): ServiceAccountCredentials | null {
+function parsePlayCredentials(): PlayAuthCredentials | null {
   const rawJson = (process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || "").trim();
   if (rawJson) {
     try {
@@ -46,6 +57,7 @@ function parseServiceAccountCredentials(): ServiceAccountCredentials | null {
         parsed.private_key.includes("BEGIN")
       ) {
         return {
+          kind: "service_account",
           client_email: parsed.client_email.trim(),
           private_key: parsed.private_key.replace(/\\n/g, "\n"),
           token_uri:
@@ -54,7 +66,7 @@ function parseServiceAccountCredentials(): ServiceAccountCredentials | null {
               : "https://oauth2.googleapis.com/token",
         };
       }
-    } catch (err) {
+    } catch {
       console.warn("[PlayBilling] Invalid GOOGLE_PLAY_SERVICE_ACCOUNT_JSON format");
     }
   }
@@ -63,8 +75,22 @@ function parseServiceAccountCredentials(): ServiceAccountCredentials | null {
   const privateKey = (process.env.GOOGLE_PLAY_PRIVATE_KEY || "").trim();
   if (clientEmail && privateKey && clientEmail.includes("@")) {
     return {
+      kind: "service_account",
       client_email: clientEmail,
       private_key: privateKey.replace(/\\n/g, "\n"),
+      token_uri: "https://oauth2.googleapis.com/token",
+    };
+  }
+
+  const oauthClientId = (process.env.GOOGLE_PLAY_CLIENT_ID || "").trim();
+  const oauthClientSecret = (process.env.GOOGLE_PLAY_CLIENT_SECRET || "").trim();
+  const oauthRefreshToken = (process.env.GOOGLE_PLAY_REFRESH_TOKEN || "").trim();
+  if (oauthClientId && oauthClientSecret && oauthRefreshToken) {
+    return {
+      kind: "oauth_client",
+      client_id: oauthClientId,
+      client_secret: oauthClientSecret,
+      refresh_token: oauthRefreshToken,
       token_uri: "https://oauth2.googleapis.com/token",
     };
   }
@@ -73,11 +99,12 @@ function parseServiceAccountCredentials(): ServiceAccountCredentials | null {
 }
 
 export function getPlayBillingConfig() {
-  const creds = parseServiceAccountCredentials();
+  const creds = parsePlayCredentials();
   const skus = getPlayProductSkus();
 
   return {
     configured: Boolean(creds),
+    authMode: creds?.kind || null,
     packageName: getPlayPackageName(),
     skus,
     billingMethod: "https://play.google.com/billing",
@@ -92,40 +119,54 @@ function base64UrlEncode(input: string | Buffer): string {
     .replace(/\//g, "_");
 }
 
-async function getGooglePlayAccessToken(creds: ServiceAccountCredentials): Promise<string> {
+async function getGooglePlayAccessToken(creds: PlayAuthCredentials): Promise<string> {
   const nowMs = Date.now();
+  const cacheKey =
+    creds.kind === "service_account" ? creds.client_email : `oauth:${creds.client_id}`;
+
   if (
     cachedToken &&
-    cachedToken.clientEmail === creds.client_email &&
+    cachedToken.cacheKey === cacheKey &&
     cachedToken.expiresAtMs - 60_000 > nowMs
   ) {
     return cachedToken.accessToken;
   }
 
-  const nowSec = Math.floor(nowMs / 1000);
-  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claimSet = base64UrlEncode(
-    JSON.stringify({
-      iss: creds.client_email,
-      scope: "https://www.googleapis.com/auth/androidpublisher",
-      aud: creds.token_uri || "https://oauth2.googleapis.com/token",
-      iat: nowSec,
-      exp: nowSec + 3600,
-    })
-  );
-
-  const signingInput = `${header}.${claimSet}`;
-  const signer = crypto.createSign("RSA-SHA256");
-  signer.update(signingInput);
-  signer.end();
-  const signature = base64UrlEncode(signer.sign(creds.private_key));
-  const assertion = `${signingInput}.${signature}`;
-
   const tokenEndpoint = creds.token_uri || "https://oauth2.googleapis.com/token";
-  const body = new URLSearchParams({
-    grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-    assertion,
-  });
+  let body: URLSearchParams;
+
+  if (creds.kind === "service_account") {
+    const nowSec = Math.floor(nowMs / 1000);
+    const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claimSet = base64UrlEncode(
+      JSON.stringify({
+        iss: creds.client_email,
+        scope: "https://www.googleapis.com/auth/androidpublisher",
+        aud: tokenEndpoint,
+        iat: nowSec,
+        exp: nowSec + 3600,
+      })
+    );
+
+    const signingInput = `${header}.${claimSet}`;
+    const signer = crypto.createSign("RSA-SHA256");
+    signer.update(signingInput);
+    signer.end();
+    const signature = base64UrlEncode(signer.sign(creds.private_key));
+    const assertion = `${signingInput}.${signature}`;
+
+    body = new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    });
+  } else {
+    body = new URLSearchParams({
+      client_id: creds.client_id,
+      client_secret: creds.client_secret,
+      refresh_token: creds.refresh_token,
+      grant_type: "refresh_token",
+    });
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -145,7 +186,7 @@ async function getGooglePlayAccessToken(creds: ServiceAccountCredentials): Promi
   cachedToken = {
     accessToken: data.access_token,
     expiresAtMs: nowMs + expiresInSec * 1000,
-    clientEmail: creds.client_email,
+    cacheKey,
   };
 
   return data.access_token;
@@ -167,7 +208,7 @@ export async function verifyAndAcknowledgePlaySubscription(params: {
   }
 
   const packageName = getPlayPackageName();
-  const creds = parseServiceAccountCredentials();
+  const creds = parsePlayCredentials();
   const skus = getPlayProductSkus();
 
   if (!creds) {
@@ -179,7 +220,7 @@ export async function verifyAndAcknowledgePlaySubscription(params: {
       packageName,
       sku: requestedSku || skus.monthly,
       message:
-        "Le compte de service Google Play (GOOGLE_PLAY_SERVICE_ACCOUNT_JSON) n'est pas encore configuré sur le serveur.",
+        "Les identifiants Google Play serveur (OAuth ou compte de service) ne sont pas encore configurés.",
     };
   }
 
