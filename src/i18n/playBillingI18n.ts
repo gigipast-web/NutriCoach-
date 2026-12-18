@@ -18,6 +18,7 @@ export interface PlayBillingDict {
   googlePlayActiveNote: string;
   googlePlaySubPortalReady: string;
   googlePlayOpenPlayStoreBtn: string;
+  googlePlayUnavailableInApp: string;
 }
 
 const PLAY_FR: PlayBillingDict = {
@@ -40,6 +41,8 @@ const PLAY_FR: PlayBillingDict = {
   googlePlayActiveNote: 'Abonnement Google Play actif • Renouvellement géré dans le Play Store',
   googlePlaySubPortalReady: 'Page des abonnements Google Play prête :',
   googlePlayOpenPlayStoreBtn: 'Ouvrir Google Play Abonnements',
+  googlePlayUnavailableInApp:
+    'Google Play Billing n’est pas encore actif sur cette installation Android. Fermez la barre Chrome si elle apparaît (désinstallez puis réinstallez depuis le Play Store) et vérifiez que Google Play Billing est activé dans votre package Android.',
 };
 
 const PLAY_EN: PlayBillingDict = {
@@ -62,6 +65,8 @@ const PLAY_EN: PlayBillingDict = {
   googlePlayActiveNote: 'Active Google Play subscription • Managed in Play Store',
   googlePlaySubPortalReady: 'Google Play subscriptions page ready:',
   googlePlayOpenPlayStoreBtn: 'Open Google Play Subscriptions',
+  googlePlayUnavailableInApp:
+    'Google Play Billing is not active on this Android install yet. Make sure the Chrome address bar is gone (reinstall from Google Play if needed) and Google Play Billing is enabled in your Android app bundle.',
 };
 
 const PLAY_ES: PlayBillingDict = {
@@ -84,6 +89,8 @@ const PLAY_ES: PlayBillingDict = {
   googlePlayActiveNote: 'Suscripción de Google Play activa • Gestionada en Play Store',
   googlePlaySubPortalReady: 'Página de suscripciones de Google Play lista:',
   googlePlayOpenPlayStoreBtn: 'Abrir suscripciones de Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing aún no está activo en esta instalación Android. Asegúrate de que no aparezca la barra de Chrome (reinstala desde Play Store si hace falta) y de habilitar Google Play Billing en tu paquete Android.',
 };
 
 const PLAY_DE: PlayBillingDict = {
@@ -106,6 +113,8 @@ const PLAY_DE: PlayBillingDict = {
   googlePlayActiveNote: 'Aktives Google Play-Abo • Verwaltung im Play Store',
   googlePlaySubPortalReady: 'Google Play-Aboseite bereit:',
   googlePlayOpenPlayStoreBtn: 'Google Play-Abos öffnen',
+  googlePlayUnavailableInApp:
+    'Google Play Billing ist bei dieser Android-Installation noch nicht aktiv. Stellen Sie sicher, dass keine Chrome-Leiste angezeigt wird und Google Play Billing im Android-App-Paket aktiviert ist.',
 };
 
 const PLAY_IT: PlayBillingDict = {
@@ -128,6 +137,8 @@ const PLAY_IT: PlayBillingDict = {
   googlePlayActiveNote: 'Abbonamento Google Play attivo • Gestito nel Play Store',
   googlePlaySubPortalReady: 'Pagina abbonamenti Google Play pronta:',
   googlePlayOpenPlayStoreBtn: 'Apri abbonamenti Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing non è ancora attivo su questa installazione Android. Assicurati che la barra di Chrome non sia visibile e che Google Play Billing sia abilitato nel pacchetto Android.',
 };
 
 const PLAY_PT: PlayBillingDict = {
@@ -150,6 +161,8 @@ const PLAY_PT: PlayBillingDict = {
   googlePlayActiveNote: 'Subscrição Google Play ativa • Gerida na Play Store',
   googlePlaySubPortalReady: 'Página de subscrições Google Play pronta:',
   googlePlayOpenPlayStoreBtn: 'Abrir subscrições Google Play',
+  googlePlayUnavailableInApp:
+    'O Google Play Billing ainda não está ativo nesta instalação Android. Certifique-se de que a barra do Chrome não aparece e de que o Google Play Billing está ativado no pacote Android.',
 };
 
 const PLAY_NL: PlayBillingDict = {
@@ -172,6 +185,8 @@ const PLAY_NL: PlayBillingDict = {
   googlePlayActiveNote: 'Actief Google Play-abonnement • Beheerd in Play Store',
   googlePlaySubPortalReady: 'Google Play-abonnementspagina gereed:',
   googlePlayOpenPlayStoreBtn: 'Google Play-abonnementen openen',
+  googlePlayUnavailableInApp:
+    'Google Play Billing is nog niet actief op deze Android-installatie. Controleer of de Chrome-balk verdwenen is en of Google Play Billing in je Android-pakket is ingeschakeld.',
 };
 
 const PLAY_PL: PlayBillingDict = {
@@ -194,6 +209,8 @@ const PLAY_PL: PlayBillingDict = {
   googlePlayActiveNote: 'Aktywna subskrypcja Google Play • Zarządzana w Sklepie Play',
   googlePlaySubPortalReady: 'Strona subskrypcji Google Play gotowa:',
   googlePlayOpenPlayStoreBtn: 'Otwórz subskrypcje Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing nie jest jeszcze aktywne na tej instalacji Androida. Upewnij się, że pasek Chrome zniknął i że Google Play Billing jest włączone w paczce Androida.',
 };
 
 const PLAY_NO: PlayBillingDict = {
@@ -216,6 +233,8 @@ const PLAY_NO: PlayBillingDict = {
   googlePlayActiveNote: 'Aktivt Google Play-abonnement • Administreres i Play Store',
   googlePlaySubPortalReady: 'Google Play-abonnementsside klar:',
   googlePlayOpenPlayStoreBtn: 'Åpne Google Play-abonnementer',
+  googlePlayUnavailableInApp:
+    'Google Play Billing er ikke aktiv på denne Android-installasjonen ennå. Kontroller at Chrome-linjen er borte og at Google Play Billing er aktivert i Android-pakken.',
 };
 
 const PLAY_SV: PlayBillingDict = {
@@ -238,6 +257,8 @@ const PLAY_SV: PlayBillingDict = {
   googlePlayActiveNote: 'Aktiv Google Play-prenumeration • Hanteras i Play Butik',
   googlePlaySubPortalReady: 'Sidan för Google Play-prenumerationer redo:',
   googlePlayOpenPlayStoreBtn: 'Öppna Google Play-prenumerationer',
+  googlePlayUnavailableInApp:
+    'Google Play Billing är inte aktivt på den här Android-installationen ännu. Kontrollera att Chrome-fältet är borta och att Google Play Billing är aktiverat i Android-paketet.',
 };
 
 const PLAY_DA: PlayBillingDict = {
@@ -260,6 +281,8 @@ const PLAY_DA: PlayBillingDict = {
   googlePlayActiveNote: 'Aktivt Google Play-abonnement • Administreres i Play Butik',
   googlePlaySubPortalReady: 'Google Play-abonnementsside klar:',
   googlePlayOpenPlayStoreBtn: 'Åbn Google Play-abonnementer',
+  googlePlayUnavailableInApp:
+    'Google Play Billing er ikke aktivt på denne Android-installation endnu. Sørg for, at Chrome-linjen er væk, og at Google Play Billing er aktiveret i Android-pakken.',
 };
 
 const PLAY_FI: PlayBillingDict = {
@@ -282,6 +305,8 @@ const PLAY_FI: PlayBillingDict = {
   googlePlayActiveNote: 'Aktiivinen Google Play -tilaus • Hallinta Play Kaupassa',
   googlePlaySubPortalReady: 'Google Play -tilaussivu valmis:',
   googlePlayOpenPlayStoreBtn: 'Avaa Google Play -tilaukset',
+  googlePlayUnavailableInApp:
+    'Google Play Billing ei ole vielä aktiivinen tässä Android-asennuksessa. Varmista, ettei Chrome-palkkia näy ja että Google Play Billing on käytössä Android-paketissa.',
 };
 
 const PLAY_RU: PlayBillingDict = {
@@ -304,6 +329,8 @@ const PLAY_RU: PlayBillingDict = {
   googlePlayActiveNote: 'Активная подписка Google Play • Управление в Play Маркете',
   googlePlaySubPortalReady: 'Страница подписок Google Play готова:',
   googlePlayOpenPlayStoreBtn: 'Открыть подписки Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing пока не активен в этой установке Android. Убедитесь, что панель Chrome скрыта и в пакете Android включён Google Play Billing.',
 };
 
 const PLAY_JA: PlayBillingDict = {
@@ -326,6 +353,8 @@ const PLAY_JA: PlayBillingDict = {
   googlePlayActiveNote: '有効なGoogle Play定期購入 • Playストアで管理',
   googlePlaySubPortalReady: 'Google Play定期購入ページの準備完了：',
   googlePlayOpenPlayStoreBtn: 'Google Play定期購入を開く',
+  googlePlayUnavailableInApp:
+    'このAndroidインストールではGoogle Play Billingがまだ有効になっていません。Chromeバーが表示されていないことと、AndroidパッケージでGoogle Play Billingが有効であることを確認してください。',
 };
 
 const PLAY_ZH: PlayBillingDict = {
@@ -348,6 +377,8 @@ const PLAY_ZH: PlayBillingDict = {
   googlePlayActiveNote: 'Google Play 订阅已生效 • 由 Play 商店管理',
   googlePlaySubPortalReady: 'Google Play 订阅页面已就绪：',
   googlePlayOpenPlayStoreBtn: '打开 Google Play 订阅',
+  googlePlayUnavailableInApp:
+    '此 Android 安装尚未启用 Google Play Billing。请确认未显示 Chrome 地址栏，并在 Android 安装包中启用了 Google Play Billing。',
 };
 
 const PLAY_AR: PlayBillingDict = {
@@ -370,6 +401,8 @@ const PLAY_AR: PlayBillingDict = {
   googlePlayActiveNote: 'اشتراك Google Play نشط • يُدار عبر متجر Play',
   googlePlaySubPortalReady: 'صفحة اشتراكات Google Play جاهزة:',
   googlePlayOpenPlayStoreBtn: 'فتح اشتراكات Google Play',
+  googlePlayUnavailableInApp:
+    'خدمة فوترة Google Play غير مفعّلة بعد على هذا التثبيت لنظام Android. تأكد من اختفاء شريط Chrome وتفعيل Google Play Billing في حزمة التطبيق.',
 };
 
 const PLAY_TR: PlayBillingDict = {
@@ -392,6 +425,8 @@ const PLAY_TR: PlayBillingDict = {
   googlePlayActiveNote: 'Aktif Google Play aboneliği • Play Store’da yönetilir',
   googlePlaySubPortalReady: 'Google Play abonelik sayfası hazır:',
   googlePlayOpenPlayStoreBtn: 'Google Play Aboneliklerini Aç',
+  googlePlayUnavailableInApp:
+    'Google Play Billing bu Android kurulumunda henüz etkin değil. Chrome çubuğunun görünmediğinden ve Android paketinde Google Play Billing’in etkinleştirildiğinden emin olun.',
 };
 
 const PLAY_EL: PlayBillingDict = {
@@ -414,6 +449,8 @@ const PLAY_EL: PlayBillingDict = {
   googlePlayActiveNote: 'Ενεργή συνδρομή Google Play • Διαχείριση στο Play Store',
   googlePlaySubPortalReady: 'Η σελίδα συνδρομών Google Play είναι έτοιμη:',
   googlePlayOpenPlayStoreBtn: 'Άνοιγμα συνδρομών Google Play',
+  googlePlayUnavailableInApp:
+    'Το Google Play Billing δεν είναι ακόμα ενεργό σε αυτήν την εγκατάσταση Android. Βεβαιωθείτε ότι δεν εμφανίζεται η μπάρα του Chrome και ότι το Google Play Billing είναι ενεργοποιημένο στο πακέτο Android.',
 };
 
 const PLAY_CS: PlayBillingDict = {
@@ -436,6 +473,8 @@ const PLAY_CS: PlayBillingDict = {
   googlePlayActiveNote: 'Aktivní předplatné Google Play • Spravováno v Obchodě Play',
   googlePlaySubPortalReady: 'Stránka předplatných Google Play připravena:',
   googlePlayOpenPlayStoreBtn: 'Otevřít předplatná Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing zatím není v této instalaci Androidu aktivní. Ujistěte se, že se nezobrazuje lišta Chrome a že je v balíčku Android zapnuto Google Play Billing.',
 };
 
 const PLAY_RO: PlayBillingDict = {
@@ -458,6 +497,8 @@ const PLAY_RO: PlayBillingDict = {
   googlePlayActiveNote: 'Abonament Google Play activ • Gestionat în Play Store',
   googlePlaySubPortalReady: 'Pagina de abonamente Google Play este gata:',
   googlePlayOpenPlayStoreBtn: 'Deschide abonamentele Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing nu este încă activ pe această instalare Android. Asigură-te că bara Chrome nu mai apare și că Google Play Billing este activat în pachetul Android.',
 };
 
 const PLAY_UK: PlayBillingDict = {
@@ -480,6 +521,8 @@ const PLAY_UK: PlayBillingDict = {
   googlePlayActiveNote: 'Активна підписка Google Play • Керування у Play Маркеті',
   googlePlaySubPortalReady: 'Сторінка підписок Google Play готова:',
   googlePlayOpenPlayStoreBtn: 'Відкрити підписки Google Play',
+  googlePlayUnavailableInApp:
+    'Google Play Billing ще не активний на цьому Android-пристрої. Переконайтеся, що панель Chrome не відображається і Google Play Billing увімкнено в Android-пакеті.',
 };
 
 export const PLAY_BILLING_I18N: Record<Language, PlayBillingDict> = {

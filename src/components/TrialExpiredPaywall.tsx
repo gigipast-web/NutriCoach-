@@ -65,13 +65,15 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
     };
   }, [locale]);
 
+  const isAndroidTwa = Boolean(playEnv?.isAndroidTwa);
   const useGooglePlay = Boolean(playEnv?.available);
+  const showGooglePlayUi = useGooglePlay || isAndroidTwa;
 
   const handlePayNow = async () => {
     setStatusNotice(null);
     setStatusIsError(false);
 
-    if (!useGooglePlay) {
+    if (!showGooglePlayUi) {
       setIsCheckoutOpen(true);
       return;
     }
@@ -96,6 +98,12 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
       if (result.status === 'cancelled') {
         setStatusIsError(false);
         setStatusNotice(pb.googlePlayCancelled);
+        return;
+      }
+
+      if (result.status === 'unavailable') {
+        setStatusIsError(true);
+        setStatusNotice(pb.googlePlayUnavailableInApp);
         return;
       }
 
@@ -268,7 +276,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
               <>
                 <CreditCard className="w-5 h-5" />
                 <span>
-                  {useGooglePlay
+                  {showGooglePlayUi
                     ? pb.payWithGooglePlay(selectedPrice)
                     : ab.payAndContinue(selectedPrice)}
                 </span>
@@ -277,7 +285,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
             )}
           </button>
 
-          {useGooglePlay && (
+          {showGooglePlayUi && (
             <button
               type="button"
               id="btn-paywall-restore-google-play"
@@ -305,7 +313,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="flex items-center gap-1.5 font-semibold">
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              {useGooglePlay ? pb.googlePlaySecureShort : ab.stripeSecureShort}
+              {showGooglePlayUi ? pb.googlePlaySecureShort : ab.stripeSecureShort}
             </span>
             <button
               type="button"
@@ -374,7 +382,7 @@ export const TrialExpiredPaywall: React.FC<TrialExpiredPaywallProps> = ({
         </div>
       </div>
 
-      {!useGooglePlay && (
+      {!showGooglePlayUi && (
         <StripeCheckoutSheet
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}

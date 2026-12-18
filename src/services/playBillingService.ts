@@ -41,6 +41,7 @@ declare global {
 export interface PlayBillingEnvironment {
   available: boolean;
   isAndroidTwa: boolean;
+  unavailableReason?: 'not_twa' | 'no_api' | 'service_unavailable';
   skus: {
     monthly: string;
     yearly: string;
@@ -96,12 +97,32 @@ export async function resolvePlaySkus(): Promise<{ monthly: string; yearly: stri
   return defaults;
 }
 
-export function isAndroidTwaEnvironment(): boolean {
+const TWA_SESSION_KEY = 'nutricoach_android_twa';
+
+function captureAndroidTwaReferrer(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  return (
-    document.referrer.startsWith('android-app://') ||
-    typeof window.getDigitalGoodsService === 'function'
-  );
+  const fromAndroidReferrer = document.referrer.startsWith('android-app://');
+  const hasDigitalGoodsApi = typeof window.getDigitalGoodsService === 'function';
+  if (fromAndroidReferrer || hasDigitalGoodsApi) {
+    try {
+      window.sessionStorage?.setItem(TWA_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+    return true;
+  }
+  try {
+    return window.sessionStorage?.getItem(TWA_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// Capture android-app:// referrer immediately on boot before client-side navigations or reloads
+captureAndroidTwaReferrer();
+
+export function isAndroidTwaEnvironment(): boolean {
+  return captureAndroidTwaReferrer();
 }
 
 export async function getPlayBillingService(): Promise<DigitalGoodsService | null> {
@@ -136,9 +157,15 @@ export async function detectPlayBillingEnvironment(locale = 'fr-FR'): Promise<Pl
   const service = await getPlayBillingService();
 
   if (!service) {
+    const unavailableReason = !isAndroidTwa
+      ? 'not_twa'
+      : typeof window.getDigitalGoodsService !== 'function'
+      ? 'no_api'
+      : 'service_unavailable';
     return {
       available: false,
       isAndroidTwa,
+      unavailableReason,
       skus,
       details: {},
       formattedPrices: {},
@@ -222,8 +249,12 @@ export async function purchaseWithPlayBilling(params: {
   plan: PlayPlanCycle;
   userEmail?: string;
 }): Promise<{ status: 'success' | 'cancelled' | 'unavailable' | 'unverified'; verifyResult?: PlayVerifyResult; errorMessage?: string }> {
+  const isAndroidTwa = isAndroidTwaEnvironment();
   const service = await getPlayBillingService();
-  if (!service || typeof window.PaymentRequest !== 'function') {
+  if (typeof window === 'undefined' || typeof window.PaymentRequest !== 'function') {
+    return { status: 'unavailable' };
+  }
+  if (!service && !isAndroidTwa) {
     return { status: 'unavailable' };
   }
 
@@ -231,11 +262,13 @@ export async function purchaseWithPlayBilling(params: {
   const sku = params.plan === 'yearly' ? skus.yearly : skus.monthly;
 
   let itemDetails: DigitalGoodsItemDetails | undefined;
-  try {
-    const found = await service.getDetails([sku]);
-    itemDetails = found?.[0];
-  } catch {
-    // Allow PaymentRequest even if details metadata call returned empty
+  if (service) {
+    try {
+      const found = await service.getDetails([sku]);
+      itemDetails = found?.[0];
+    } catch {
+      // Allow PaymentRequest even if details metadata call returned empty
+    }
   }
 
   const methodData: PaymentMethodData[] = [
@@ -262,6 +295,12 @@ export async function purchaseWithPlayBilling(params: {
   let paymentResponse: PaymentResponse | null = null;
   try {
     const request = new PaymentRequest(methodData, details);
+    if (!service && typeof request.canMakePayment === 'function') {
+      const canPay = await request.canMakePayment().catch(() => false);
+      if (!canPay) {
+        return { status: 'unavailable' };
+      }
+    }
     paymentResponse = await request.show();
     const purchaseToken = extractPurchaseToken(paymentResponse.details);
 
@@ -300,6 +339,9 @@ export async function purchaseWithPlayBilling(params: {
     }
     if (err?.name === 'AbortError') {
       return { status: 'cancelled' };
+    }
+    if (err?.name === 'NotSupportedError' || (!service && err?.name === 'InvalidAccessError')) {
+      return { status: 'unavailable' };
     }
     return {
       status: 'unverified',

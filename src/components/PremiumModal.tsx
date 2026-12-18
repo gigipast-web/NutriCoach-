@@ -79,15 +79,18 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isAndroidTwa = Boolean(playEnv?.isAndroidTwa);
   const useGooglePlay = Boolean(playEnv?.available);
+  const showGooglePlayUi = useGooglePlay || isAndroidTwa;
   const isPlayManagedAccount =
-    subscriptionProvider === 'google_play' || (Boolean(isPremium) && useGooglePlay && !subscriptionProvider);
+    subscriptionProvider === 'google_play' ||
+    (Boolean(isPremium) && showGooglePlayUi && !subscriptionProvider);
 
   const handleCheckout = async () => {
     setStatusNotice(null);
     setStatusIsError(false);
 
-    if (!useGooglePlay) {
+    if (!showGooglePlayUi) {
       setIsCheckoutOpen(true);
       return;
     }
@@ -111,6 +114,12 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
       if (result.status === 'cancelled') {
         setStatusIsError(false);
         setStatusNotice(pb.googlePlayCancelled);
+        return;
+      }
+
+      if (result.status === 'unavailable') {
+        setStatusIsError(true);
+        setStatusNotice(pb.googlePlayUnavailableInApp);
         return;
       }
 
@@ -257,7 +266,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   <ExternalLink className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   {pb.googlePlayManageBtn}
                 </a>
-                {useGooglePlay && (
+                {showGooglePlayUi && (
                   <button
                     type="button"
                     onClick={handleRestorePlay}
@@ -421,7 +430,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 <>
                   <Sparkles className="w-5 h-5 text-amber-300" />
                   <span>
-                    {useGooglePlay
+                    {showGooglePlayUi
                       ? trialDaysLeft <= 0
                         ? pb.payWithGooglePlay(selectedPrice)
                         : pb.startTrialWithGooglePlay
@@ -433,7 +442,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
               )}
             </button>
 
-            {useGooglePlay && (
+            {showGooglePlayUi && (
               <button
                 type="button"
                 id="btn-restore-google-play-modal"
@@ -461,16 +470,16 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
         <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            {useGooglePlay || isPlayManagedAccount ? pb.googlePlayTrustLeft : ab.premTrustLeft}
+            {showGooglePlayUi || isPlayManagedAccount ? pb.googlePlayTrustLeft : ab.premTrustLeft}
           </span>
           <span className="flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-slate-400" />
-            {useGooglePlay || isPlayManagedAccount ? pb.googlePlayTrustRight : ab.premTrustRight}
+            {showGooglePlayUi || isPlayManagedAccount ? pb.googlePlayTrustRight : ab.premTrustRight}
           </span>
         </div>
       </div>
 
-      {!useGooglePlay && (
+      {!showGooglePlayUi && (
         <StripeCheckoutSheet
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
