@@ -32,9 +32,19 @@ export interface DigitalGoodsService {
   consume?: (purchaseToken: string) => Promise<void>;
 }
 
+interface RelatedInstalledApp {
+  id?: string;
+  platform?: string;
+  url?: string;
+  version?: string;
+}
+
 declare global {
   interface Window {
     getDigitalGoodsService?: (serviceProvider: string) => Promise<DigitalGoodsService | null>;
+  }
+  interface Navigator {
+    getInstalledRelatedApps?: () => Promise<RelatedInstalledApp[]>;
   }
 }
 
@@ -125,6 +135,43 @@ export function isAndroidTwaEnvironment(): boolean {
   return captureAndroidTwaReferrer();
 }
 
+function isAndroidStandaloneDisplay(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  if (!isAndroid || typeof window.matchMedia !== 'function') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches
+  );
+}
+
+async function isPlayStoreAppContext(): Promise<boolean> {
+  if (captureAndroidTwaReferrer()) return true;
+  if (!isAndroidStandaloneDisplay()) return false;
+  if (typeof navigator !== 'undefined' && typeof navigator.getInstalledRelatedApps === 'function') {
+    try {
+      const related = await navigator.getInstalledRelatedApps();
+      if (
+        Array.isArray(related) &&
+        related.some(
+          (app) => app?.id === PLAY_PACKAGE_NAME || app?.platform === 'play'
+        )
+      ) {
+        try {
+          window.sessionStorage?.setItem(TWA_SESSION_KEY, '1');
+        } catch {
+          // Ignore storage restrictions
+        }
+        return true;
+      }
+    } catch {
+      // Ignore unsupported related apps check
+    }
+  }
+  return false;
+}
+
 export async function getPlayBillingService(): Promise<DigitalGoodsService | null> {
   if (typeof window === 'undefined' || typeof window.getDigitalGoodsService !== 'function') {
     return null;
@@ -153,7 +200,7 @@ export function formatPlayPrice(price?: DigitalGoodsPrice, locale = 'fr-FR'): st
 
 export async function detectPlayBillingEnvironment(locale = 'fr-FR'): Promise<PlayBillingEnvironment> {
   const skus = await resolvePlaySkus();
-  const isAndroidTwa = isAndroidTwaEnvironment();
+  const isAndroidTwa = await isPlayStoreAppContext();
   const service = await getPlayBillingService();
 
   if (!service) {
@@ -249,7 +296,7 @@ export async function purchaseWithPlayBilling(params: {
   plan: PlayPlanCycle;
   userEmail?: string;
 }): Promise<{ status: 'success' | 'cancelled' | 'unavailable' | 'unverified'; verifyResult?: PlayVerifyResult; errorMessage?: string }> {
-  const isAndroidTwa = isAndroidTwaEnvironment();
+  const isAndroidTwa = await isPlayStoreAppContext();
   const service = await getPlayBillingService();
   if (typeof window === 'undefined' || typeof window.PaymentRequest !== 'function') {
     return { status: 'unavailable' };
