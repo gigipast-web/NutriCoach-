@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "NutriCoach Minceur",
-  "short_name": "NutriCoach Minceur",
+  "short_name": "NutriCoach",
   "description": "NutriCoach Minceur : Application d'accompagnement minceur personnalisé : journal alimentaire, scanner photo IA, suivi du poids, recettes équilibrées sans gluten, hydratation et coach vocal IA.",
   "start_url": "/",
   "scope": "/",
@@ -70,14 +70,44 @@
       "purpose": "any"
     },
     {
+      "src": "/store-logo-50x50.png",
+      "sizes": "50x50",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mstile-70x70.png",
+      "sizes": "70x70",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/pwa-144x144.png",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
     },
     {
+      "src": "/mstile-150x150.png",
+      "sizes": "150x150",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mstile-310x310.png",
+      "sizes": "310x310",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mstile-310x150.png",
+      "sizes": "310x150",
       "type": "image/png",
       "purpose": "any"
     },

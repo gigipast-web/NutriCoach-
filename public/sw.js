@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutricoach-cache-v6';
+const CACHE_NAME = 'nutricoach-cache-v7';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -8,11 +8,15 @@ const ASSETS_TO_CACHE = [
   '/offline.html',
   '/favicon.ico',
   '/pwa-44x44.png',
+  '/store-logo-50x50.png',
+  '/mstile-70x70.png',
   '/pwa-144x144.png',
+  '/mstile-150x150.png',
   '/pwa-192x192.png',
+  '/mstile-310x150.png',
+  '/mstile-310x310.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
-  '/mstile-150x150.png',
   '/apple-touch-icon.png',
   '/screenshots/screenshot-mobile.png',
   '/screenshots/screenshot-desktop.png',
